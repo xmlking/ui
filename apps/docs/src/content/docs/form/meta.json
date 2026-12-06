@@ -1,0 +1,29 @@
+{
+  "title": "Form",
+  "defaultOpen": true,
+  "pages": [
+    "---Text---",
+    "text-field",
+    "textarea-field",
+    "password-field",
+    "number-field",
+    "otp-field",
+    "hidden-field",
+    "---Choice---",
+    "checkbox-field",
+    "switch-field",
+    "checkbox-group-field",
+    "radio-group-field",
+    "select-field",
+    "combobox-field",
+    "multi-select-field",
+    "tag-field",
+    "toggle-group-field",
+    "segmented-control-field",
+    "---Rich---",
+    "slider-field",
+    "rating-field",
+    "date-field",
+    "file-upload-field"
+  ]
+}

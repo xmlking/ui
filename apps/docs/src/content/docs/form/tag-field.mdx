@@ -1,0 +1,40 @@
+---
+title: Tag Field
+description: Free-form string[] tags with optional suggestions.
+---
+
+<ComponentPreview name="tag-field" />
+
+## Installation
+
+<InstallCommand items="tag-field" />
+
+Then register it in `components/form/use-app-form.tsx`:
+
+```tsx
+import { TagField } from "@/components/form/tag-field";
+
+fieldComponents: { TagField },
+```
+
+## Usage
+
+```tsx
+<form.AppField name="tags">
+  {(field) => <field.TagField label="Tags" suggestions={["react", "vue"]} />}
+</form.AppField>
+```
+
+## Props
+
+The [Multi Select Field](/docs/form/multi-select-field) props, without `options` and `creatable`, and:
+
+| Prop          | Type       | Notes                                        |
+| ------------- | ---------- | -------------------------------------------- |
+| `suggestions` | `string[]` | Offered while typing; any text can be added. |
+
+It installs the Multi Select Field too.
+
+## Value
+
+A `string[]`. Use `normalizeCreated` to lower-case or slugify tags as they are added.

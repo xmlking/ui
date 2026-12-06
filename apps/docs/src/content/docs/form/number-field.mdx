@@ -1,0 +1,34 @@
+---
+title: Number Field
+description: A numeric input whose value is a number, or undefined when empty.
+---
+
+<ComponentPreview name="number-field" />
+
+## Installation
+
+<InstallCommand items="number-field" />
+
+Then register it in `components/form/use-app-form.tsx`:
+
+```tsx
+import { NumberField } from "@/components/form/number-field";
+
+fieldComponents: { NumberField },
+```
+
+## Usage
+
+```tsx
+<form.AppField name="seats">
+  {(field) => <field.NumberField label="Seats" min={1} max={500} />}
+</form.AppField>
+```
+
+## Props
+
+The [field props](/docs/form#field-props) and every [Input](https://ui-sdk.dev/docs/react/components/input) prop, like `min`, `max` and `step`.
+
+## Value
+
+A `number`, or `undefined` when the input is empty. It is never `NaN`. Validate with `z.number()`.

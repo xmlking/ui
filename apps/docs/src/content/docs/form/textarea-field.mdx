@@ -1,0 +1,38 @@
+---
+title: Textarea Field
+description: Multi-line text with an optional character count.
+---
+
+<ComponentPreview name="textarea-field" />
+
+## Installation
+
+<InstallCommand items="textarea-field" />
+
+Then register it in `components/form/use-app-form.tsx`:
+
+```tsx
+import { TextareaField } from "@/components/form/textarea-field";
+
+fieldComponents: { TextareaField },
+```
+
+## Usage
+
+```tsx
+<form.AppField name="bio">
+  {(field) => <field.TextareaField label="Bio" maxLength={160} showCount />}
+</form.AppField>
+```
+
+## Props
+
+The [field props](/docs/form#field-props), every `<textarea>` prop, and:
+
+| Prop        | Type      | Notes                                          |
+| ----------- | --------- | ---------------------------------------------- |
+| `showCount` | `boolean` | Shows `length / maxLength`. Needs `maxLength`. |
+
+## Value
+
+A `string`.

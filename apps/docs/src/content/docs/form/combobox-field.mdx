@@ -1,0 +1,42 @@
+---
+title: Combobox Field
+description: Picks one value from a list the user can search by typing.
+---
+
+<ComponentPreview name="combobox-field" />
+
+## Installation
+
+<InstallCommand items="combobox-field" />
+
+Then register it in `components/form/use-app-form.tsx`:
+
+```tsx
+import { ComboboxField } from "@/components/form/combobox-field";
+
+fieldComponents: { ComboboxField },
+```
+
+## Usage
+
+```tsx
+<form.AppField name="country">
+  {(field) => <field.ComboboxField label="Country" options={countries} clearable />}
+</form.AppField>
+```
+
+## Props
+
+The [field props](/docs/form#field-props) and:
+
+| Prop           | Type            | Default         |
+| -------------- | --------------- | --------------- |
+| `options`      | `FieldOption[]` |                 |
+| `placeholder`  | `string`        | `"Search…"`     |
+| `emptyMessage` | `ReactNode`     | `"No results."` |
+| `clearable`    | `boolean`       |                 |
+| `disabled`     | `boolean`       |                 |
+
+## Value
+
+The chosen option’s `value`, or `undefined`.

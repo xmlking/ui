@@ -1,0 +1,43 @@
+---
+title: Date Field
+description: A date picker popover in single, multiple or range mode.
+---
+
+<ComponentPreview name="date-field" />
+
+## Installation
+
+<InstallCommand items="date-field" />
+
+Then register it in `components/form/use-app-form.tsx`:
+
+```tsx
+import { DateField } from "@/components/form/date-field";
+
+fieldComponents: { DateField },
+```
+
+## Usage
+
+```tsx
+<form.AppField name="trip">
+  {(field) => <field.DateField label="Travel dates" mode="range" months={2} maxDays={14} />}
+</form.AppField>
+```
+
+## Props
+
+The [field props](/docs/form#field-props), the [Calendar](https://ui-sdk.dev/docs/react/components/calendar) props `min`, `max`, `unavailable`, `months`, `minDays`, `maxDays` and `weekStartsOn`, and:
+
+| Prop            | Type                                | Default                         |
+| --------------- | ----------------------------------- | ------------------------------- |
+| `mode`          | `"single" \| "multiple" \| "range"` | `"single"`                      |
+| `placeholder`   | `string`                            | `"Pick a date"`                 |
+| `formatDate`    | `(date: string) => string`          | the locale's medium date        |
+| `closeOnSelect` | `boolean`                           | `true`, except in multiple mode |
+
+Dates in `min`, `max` and `unavailable` are ISO dates too.
+
+## Value
+
+ISO date strings, like `"2026-12-05"`: a `string` in single mode, a `string[]` in multiple mode, and `[start, end]` in range mode. Validate with `z.iso.date()`. `formatISODate` formats one in local time.

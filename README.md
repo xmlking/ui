@@ -1,0 +1,51 @@
+# xmlking/ui
+
+A [shadcn GitHub registry](https://ui.shadcn.com/docs/registry/github) of component suites for shadcn's `ui-sdk-*` styles, built on [Vercel UI SDK](https://ui-sdk.dev):
+
+```bash
+bunx shadcn@latest add xmlking/ui/form-fields          # the whole form suite
+bunx shadcn@latest add xmlking/ui/text-field#v0.1.0    # one item, pinned to a release
+```
+
+| Suite | Installs to        | What's in it                                                                    |
+| ----- | ------------------ | ------------------------------------------------------------------------------- |
+| form  | `components/form/` | 20 TanStack Form fields, `useAppForm`, form components                          |
+| sumo  | `components/sumo/` | Primitives the ui-sdk styles don't ship: rating, segmented control, file upload |
+| auth  | `components/auth/` | Coming soon: Better Auth components                                             |
+
+## Repository
+
+| Path            | What it is                                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| `registry.json` | The registry manifest the shadcn CLI reads. Generated; commit it with the code             |
+| `packages/ui`   | The registry source (`src/`), demos, browser specs and the generator                       |
+| `apps/docs`     | The docs site (Fumapress on Astro): home page, docs, and the live demos in `src/examples/` |
+| `apps/web`      | A TanStack Start app: one form using every field, with server-side checks                  |
+
+## Development
+
+A Vite+ monorepo on bun. Run everything from the root:
+
+```bash
+vp install                               # install dependencies
+vp run dev                               # docs at http://localhost:4321
+vp run web#dev                           # web app at http://localhost:3000
+vp test                                  # browser specs (Chromium)
+vp check                                 # format, lint, typecheck
+vp run @xmlking/ui#registry:generate     # rewrite registry.json after changing a suite
+vp run ready                             # all checks, the registry check and both app builds
+```
+
+Behind a TLS-inspecting proxy, point Node at your organization's root certificate with `NODE_EXTRA_CA_CERTS` so `shadcn` can read from GitHub.
+
+## Releases
+
+GitHub registries don't pass a ref on to an item's dependencies, so a release pins them:
+
+```bash
+REGISTRY_REF=v0.1.0 vp run @xmlking/ui#registry:generate   # internal deps → xmlking/ui/<item>#v0.1.0
+git commit -am "chore: release v0.1.0" && git tag v0.1.0
+vp run @xmlking/ui#registry:generate                       # back to unpinned on main
+```
+
+See [packages/ui/README.md](packages/ui/README.md) for the layout rules and how to add an item or a suite.

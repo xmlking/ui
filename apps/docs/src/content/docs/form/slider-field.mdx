@@ -1,0 +1,38 @@
+---
+title: Slider Field
+description: A slider for one number, or a [start, end] range.
+---
+
+<ComponentPreview name="slider-field" />
+
+## Installation
+
+<InstallCommand items="slider-field" />
+
+Then register it in `components/form/use-app-form.tsx`:
+
+```tsx
+import { SliderField } from "@/components/form/slider-field";
+
+fieldComponents: { SliderField },
+```
+
+## Usage
+
+```tsx
+<form.AppField name="budget">
+  {(field) => <field.SliderField label="Budget" max={1000} step={50} />}
+</form.AppField>
+```
+
+## Props
+
+`label`, `description`, `classNames`, every [Slider](https://ui-sdk.dev/docs/react/components/slider) prop like `min`, `max` and `step`, and:
+
+| Prop          | Type                                                  | Notes                                         |
+| ------------- | ----------------------------------------------------- | --------------------------------------------- |
+| `formatValue` | `false \| ((value: number \| number[]) => ReactNode)` | The value beside the label. `false` hides it. |
+
+## Value
+
+A `number`, or a `[start, end]` `number[]` when the default value is an array.

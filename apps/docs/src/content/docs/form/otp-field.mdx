@@ -1,0 +1,40 @@
+---
+title: OTP Field
+description: A one-time code input with grouped slots.
+---
+
+<ComponentPreview name="otp-field" />
+
+## Installation
+
+<InstallCommand items="otp-field" />
+
+Then register it in `components/form/use-app-form.tsx`:
+
+```tsx
+import { OTPField } from "@/components/form/otp-field";
+
+fieldComponents: { OTPField },
+```
+
+## Usage
+
+```tsx
+<form.AppField name="code">
+  {(field) => <field.OTPField label="Verification code" maxLength={6} />}
+</form.AppField>
+```
+
+## Props
+
+The [field props](/docs/form#field-props), every [OTP Input](https://ui-sdk.dev/docs/react/components/otp-input) prop, and:
+
+| Prop        | Type                                                | Default    |
+| ----------- | --------------------------------------------------- | ---------- |
+| `maxLength` | `number`                                            | `6`        |
+| `groupSize` | `number`                                            | `3`        |
+| `pattern`   | `"digits" \| "letters" \| "alphanumeric" \| RegExp` | `"digits"` |
+
+## Value
+
+A `string` of up to `maxLength` characters.

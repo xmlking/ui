@@ -1,0 +1,44 @@
+---
+title: Segmented Control Field
+description: Picks one option from a row of segments with a sliding indicator.
+---
+
+<ComponentPreview name="segmented-control-field" />
+
+## Installation
+
+<InstallCommand items="segmented-control-field" />
+
+Then register it in `components/form/use-app-form.tsx`:
+
+```tsx
+import { SegmentedControlField } from "@/components/form/segmented-control-field";
+
+fieldComponents: { SegmentedControlField },
+```
+
+## Usage
+
+```tsx
+<form.AppField name="billing">
+  {(field) => (
+    <field.SegmentedControlField
+      label="Billing"
+      options={[
+        { label: "Monthly", value: "monthly" },
+        { label: "Yearly", value: "yearly" },
+      ]}
+    />
+  )}
+</form.AppField>
+```
+
+## Props
+
+The [field props](/docs/form#field-props), every [Segmented Control](https://ui-sdk.dev/docs/react/components/segmented-control) prop like `orientation`, and `options`: `{ label: ReactNode; value: string; "aria-label"?: string; disabled?: boolean }[]`.
+
+It installs the `segmented-control` ui component from this registry.
+
+## Value
+
+The checked option’s `value`, or `undefined`.

@@ -1,0 +1,26 @@
+---
+title: Sumo
+description: Primitives the ui-sdk styles don't ship, styled from your project's theme.
+---
+
+Sumo components are built on [Vercel UI SDK](https://ui-sdk.dev) parts and take their look from your project: theme tokens like `muted` and `ring`, the theme's radius scale, and your own shadcn components where one fits (the segmented control's items use your style's `Toggle`; file upload uses your `Button`). They install to `components/sumo/`, so they never collide with the shadcn components in `components/ui/`.
+
+The [form suite](/docs/form) builds its rating, segmented control and file upload fields on them.
+
+<Cards>
+  <Card
+    title="Rating"
+    href="/docs/sumo/rating"
+    description="Stars with exact partial fills and half steps."
+  />
+  <Card
+    title="Segmented Control"
+    href="/docs/sumo/segmented-control"
+    description="Exclusive segments with a sliding indicator."
+  />
+  <Card
+    title="File Upload"
+    href="/docs/sumo/file-upload"
+    description="Drop zone and file list with limits."
+  />
+</Cards>

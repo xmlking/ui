@@ -1,0 +1,43 @@
+---
+title: Select Field
+description: Picks one value from a short list in a popup.
+---
+
+<ComponentPreview name="select-field" />
+
+## Installation
+
+<InstallCommand items="select-field" />
+
+Then register it in `components/form/use-app-form.tsx`:
+
+```tsx
+import { SelectField } from "@/components/form/select-field";
+
+fieldComponents: { SelectField },
+```
+
+## Usage
+
+```tsx
+<form.AppField name="timezone">
+  {(field) => <field.SelectField label="Time zone" options={timezones} placeholder="Select…" />}
+</form.AppField>
+```
+
+## Props
+
+The [field props](/docs/form#field-props) and:
+
+| Prop          | Type                | Default     |
+| ------------- | ------------------- | ----------- |
+| `options`     | `FieldOption[]`     |             |
+| `placeholder` | `string`            | `"Select…"` |
+| `size`        | `"sm" \| "default"` | `"default"` |
+| `disabled`    | `boolean`           |             |
+
+For long or searchable lists, use the [Combobox Field](/docs/form/combobox-field).
+
+## Value
+
+The chosen option’s `value`, or `undefined`.

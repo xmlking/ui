@@ -1,0 +1,30 @@
+---
+title: Hidden Field
+description: Carries a value the user doesn't edit, such as an id.
+---
+
+## Installation
+
+<InstallCommand items="hidden-field" />
+
+Then register it in `components/form/use-app-form.tsx`:
+
+```tsx
+import { HiddenField } from "@/components/form/hidden-field";
+
+fieldComponents: { HiddenField },
+```
+
+## Usage
+
+```tsx
+<form.AppField name="id">{(field) => <field.HiddenField />}</form.AppField>
+```
+
+## Props
+
+None. It renders an `<input type="hidden">` with the field’s name and value.
+
+## Value
+
+A `string` or `number`, submitted as it is.

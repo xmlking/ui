@@ -1,0 +1,33 @@
+---
+title: Segmented Control
+description: Mutually exclusive segments with a sliding indicator, sized by your style's Toggle.
+---
+
+<ComponentPreview name="segmented-control" />
+
+## Installation
+
+<InstallCommand items="segmented-control" />
+
+It installs your style's `toggle` too: items take their height, padding, radius and type from `toggleVariants`, so the control matches your `ui-sdk-*` style.
+
+## Usage
+
+```tsx
+import { SegmentedControl, SegmentedControlItem } from "@/components/sumo/segmented-control";
+
+<SegmentedControl aria-label="View" value={view} onValueChange={setView}>
+  <SegmentedControlItem value="list">List</SegmentedControlItem>
+  <SegmentedControlItem value="grid">Grid</SegmentedControlItem>
+</SegmentedControl>;
+```
+
+## Props
+
+`SegmentedControl` takes every [UI SDK Segmented Control](https://ui-sdk.dev/docs/react/components/segmented-control) prop, like `value`, `orientation` and `name`, and:
+
+| Prop   | Type                        | Default     |
+| ------ | --------------------------- | ----------- |
+| `size` | `"sm" \| "default" \| "lg"` | `"default"` |
+
+`SegmentedControlItem` takes the item props, like `value` and `disabled`. Name icon-only items with `aria-label`.

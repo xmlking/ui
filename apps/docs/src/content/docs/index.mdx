@@ -1,0 +1,34 @@
+---
+title: Introduction
+description: shadcn component suites for TanStack apps, built on Vercel UI SDK.
+---
+
+`xmlking/ui` is a [shadcn registry](https://ui.shadcn.com/docs/registry) served straight from its [GitHub repository](https://github.com/xmlking/ui). It publishes suites of components for shadcn's `ui-sdk-*` styles on [Vercel UI SDK](https://ui-sdk.dev). Like any shadcn component, the code is copied into your project: you own it and can change it.
+
+<ComponentPreview name="form" />
+
+## Suites
+
+| Suite              | Installs to        | What's in it                                                                                    |
+| ------------------ | ------------------ | ----------------------------------------------------------------------------------------------- |
+| [Form](/docs/form) | `components/form/` | 20 [TanStack Form](https://tanstack.com/form) fields, `useAppForm`, and form components         |
+| [Sumo](/docs/sumo) | `components/sumo/` | Primitives the ui-sdk styles don't ship: rating, segmented control, file upload                 |
+| Auth               | `components/auth/` | Coming soon: sign-in, sign-up and account components for [Better Auth](https://better-auth.com) |
+
+Every suite builds on your project's own shadcn components (`field`, `input`, `button`, …), so it follows whichever `ui-sdk-*` style and theme you use.
+
+## Next
+
+<Cards>
+  <Card
+    title="Installation"
+    href="/docs/installation"
+    description="Install items from the GitHub registry."
+  />
+  <Card
+    title="Form"
+    href="/docs/form"
+    description="useAppForm, field props, and every field with a live demo."
+  />
+  <Card title="Sumo" href="/docs/sumo" description="Rating, segmented control and file upload." />
+</Cards>

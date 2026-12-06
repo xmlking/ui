@@ -1,0 +1,38 @@
+---
+title: Checkbox Group Field
+description: Several checkboxes whose checked values make up a string[].
+---
+
+<ComponentPreview name="checkbox-group-field" />
+
+## Installation
+
+<InstallCommand items="checkbox-group-field" />
+
+Then register it in `components/form/use-app-form.tsx`:
+
+```tsx
+import { CheckboxGroupField } from "@/components/form/checkbox-group-field";
+
+fieldComponents: { CheckboxGroupField },
+```
+
+## Usage
+
+```tsx
+<form.AppField name="addons">
+  {(field) => <field.CheckboxGroupField label="Add-ons" options={addons} />}
+</form.AppField>
+```
+
+## Props
+
+`label`, `description`, `classNames` and:
+
+| Prop      | Type            | Notes                                                   |
+| --------- | --------------- | ------------------------------------------------------- |
+| `options` | `FieldOption[]` | Each option can have a `description` and be `disabled`. |
+
+## Value
+
+A `string[]` of the checked values, in the order they were checked.

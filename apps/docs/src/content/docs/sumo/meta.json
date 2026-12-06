@@ -1,0 +1,5 @@
+{
+  "title": "Sumo",
+  "defaultOpen": true,
+  "pages": ["rating", "segmented-control", "file-upload"]
+}

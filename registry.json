@@ -1,0 +1,586 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "xmlking",
+  "homepage": "https://github.com/xmlking/ui",
+  "items": [
+    {
+      "name": "form",
+      "type": "registry:component",
+      "title": "Form",
+      "description": "TanStack Form hook for shadcn: field context, BaseField with label, description, tooltip and errors, plus FormWrapper, FormErrors, SubmitButton and ResetButton. Register the fields you install in use-app-form.tsx.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "@tanstack/react-form@1.33.6",
+        "@ui-sdk/core@0.1.0-beta.23",
+        "@ui-sdk/react@0.1.0-beta.23",
+        "class-variance-authority@^0.7.1",
+        "cn@^0.5.2",
+        "lucide-react@^1.84.0"
+      ],
+      "registryDependencies": [
+        "alert",
+        "button",
+        "field",
+        "hover-card",
+        "spinner",
+        "tooltip"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/form/context.ts",
+          "type": "registry:component",
+          "target": "components/form/context.ts"
+        },
+        {
+          "path": "packages/ui/src/components/form/base-field.tsx",
+          "type": "registry:component",
+          "target": "components/form/base-field.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/form/form-wrapper.tsx",
+          "type": "registry:component",
+          "target": "components/form/form-wrapper.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/form/form-errors.tsx",
+          "type": "registry:component",
+          "target": "components/form/form-errors.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/form/submit-button.tsx",
+          "type": "registry:component",
+          "target": "components/form/submit-button.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/form/reset-button.tsx",
+          "type": "registry:component",
+          "target": "components/form/reset-button.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/form/use-app-form.starter.tsx",
+          "type": "registry:component",
+          "target": "components/form/use-app-form.tsx"
+        }
+      ],
+      "css": {
+        "[data-ending-style]": {
+          "animation-fill-mode": "forwards !important"
+        }
+      },
+      "docs": "Add fields with `shadcn add`, then register each one in components/form/use-app-form.tsx."
+    },
+    {
+      "name": "checkbox-field",
+      "type": "registry:component",
+      "title": "Checkbox Field",
+      "description": "A boolean checkbox with its label beside it, for consents and opt-ins.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "registryDependencies": [
+        "checkbox",
+        "xmlking/ui/form"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/form/checkbox-field.tsx",
+          "type": "registry:component",
+          "target": "components/form/checkbox-field.tsx"
+        }
+      ],
+      "docs": "Register it in components/form/use-app-form.tsx: import { CheckboxField } from \"@/components/form/checkbox-field\", then add CheckboxField to fieldComponents."
+    },
+    {
+      "name": "checkbox-group-field",
+      "type": "registry:component",
+      "title": "Checkbox Group Field",
+      "description": "Several checkboxes whose checked values make up a string[].",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "@ui-sdk/react@0.1.0-beta.23"
+      ],
+      "registryDependencies": [
+        "checkbox",
+        "field",
+        "xmlking/ui/form"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/form/checkbox-group-field.tsx",
+          "type": "registry:component",
+          "target": "components/form/checkbox-group-field.tsx"
+        }
+      ],
+      "docs": "Register it in components/form/use-app-form.tsx: import { CheckboxGroupField } from \"@/components/form/checkbox-group-field\", then add CheckboxGroupField to fieldComponents."
+    },
+    {
+      "name": "combobox-field",
+      "type": "registry:component",
+      "title": "Combobox Field",
+      "description": "Picks one value from a list the user can search by typing.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "registryDependencies": [
+        "combobox",
+        "xmlking/ui/form"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/form/combobox-field.tsx",
+          "type": "registry:component",
+          "target": "components/form/combobox-field.tsx"
+        }
+      ],
+      "docs": "Register it in components/form/use-app-form.tsx: import { ComboboxField } from \"@/components/form/combobox-field\", then add ComboboxField to fieldComponents."
+    },
+    {
+      "name": "date-field",
+      "type": "registry:component",
+      "title": "Date Field",
+      "description": "A date picker popover in single, multiple or range mode. Values are ISO date strings.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "lucide-react@^1.84.0"
+      ],
+      "registryDependencies": [
+        "button",
+        "calendar",
+        "popover",
+        "xmlking/ui/form"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/form/date-field.tsx",
+          "type": "registry:component",
+          "target": "components/form/date-field.tsx"
+        }
+      ],
+      "docs": "Register it in components/form/use-app-form.tsx: import { DateField } from \"@/components/form/date-field\", then add DateField to fieldComponents."
+    },
+    {
+      "name": "file-upload-field",
+      "type": "registry:component",
+      "title": "File Upload Field",
+      "description": "Drop, paste or browse for files, with type and size limits and inline rejection messages. The value is File[].",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "cn@^0.5.2"
+      ],
+      "registryDependencies": [
+        "field",
+        "xmlking/ui/file-upload",
+        "xmlking/ui/form"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/form/file-upload-field.tsx",
+          "type": "registry:component",
+          "target": "components/form/file-upload-field.tsx"
+        }
+      ],
+      "docs": "Register it in components/form/use-app-form.tsx: import { FileUploadField } from \"@/components/form/file-upload-field\", then add FileUploadField to fieldComponents."
+    },
+    {
+      "name": "hidden-field",
+      "type": "registry:component",
+      "title": "Hidden Field",
+      "description": "Carries a value the user doesn't edit, such as an id.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "registryDependencies": [
+        "xmlking/ui/form"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/form/hidden-field.tsx",
+          "type": "registry:component",
+          "target": "components/form/hidden-field.tsx"
+        }
+      ],
+      "docs": "Register it in components/form/use-app-form.tsx: import { HiddenField } from \"@/components/form/hidden-field\", then add HiddenField to fieldComponents."
+    },
+    {
+      "name": "multi-select-field",
+      "type": "registry:component",
+      "title": "Multi Select Field",
+      "description": "Picks several values shown as removable chips, with search, a selection limit and optional creation of new values.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "@ui-sdk/react@0.1.0-beta.23",
+        "lucide-react@^1.84.0"
+      ],
+      "registryDependencies": [
+        "combobox",
+        "xmlking/ui/form"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/form/multi-select-field.tsx",
+          "type": "registry:component",
+          "target": "components/form/multi-select-field.tsx"
+        }
+      ],
+      "docs": "Register it in components/form/use-app-form.tsx: import { MultiSelectField } from \"@/components/form/multi-select-field\", then add MultiSelectField to fieldComponents."
+    },
+    {
+      "name": "number-field",
+      "type": "registry:component",
+      "title": "Number Field",
+      "description": "A numeric input whose value is a number, or undefined when empty.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "registryDependencies": [
+        "input",
+        "xmlking/ui/form"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/form/number-field.tsx",
+          "type": "registry:component",
+          "target": "components/form/number-field.tsx"
+        }
+      ],
+      "docs": "Register it in components/form/use-app-form.tsx: import { NumberField } from \"@/components/form/number-field\", then add NumberField to fieldComponents."
+    },
+    {
+      "name": "otp-field",
+      "type": "registry:component",
+      "title": "OTP Field",
+      "description": "A one-time code input with grouped slots.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "registryDependencies": [
+        "input-otp",
+        "xmlking/ui/form"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/form/otp-field.tsx",
+          "type": "registry:component",
+          "target": "components/form/otp-field.tsx"
+        }
+      ],
+      "docs": "Register it in components/form/use-app-form.tsx: import { OTPField } from \"@/components/form/otp-field\", then add OTPField to fieldComponents."
+    },
+    {
+      "name": "password-field",
+      "type": "registry:component",
+      "title": "Password Field",
+      "description": "A password input with a show and hide toggle.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "lucide-react@^1.84.0"
+      ],
+      "registryDependencies": [
+        "input-group",
+        "xmlking/ui/form"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/form/password-field.tsx",
+          "type": "registry:component",
+          "target": "components/form/password-field.tsx"
+        }
+      ],
+      "docs": "Register it in components/form/use-app-form.tsx: import { PasswordField } from \"@/components/form/password-field\", then add PasswordField to fieldComponents."
+    },
+    {
+      "name": "radio-group-field",
+      "type": "registry:component",
+      "title": "Radio Group Field",
+      "description": "Picks one option from a list or from selectable cards.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "registryDependencies": [
+        "field",
+        "radio-group",
+        "xmlking/ui/form"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/form/radio-group-field.tsx",
+          "type": "registry:component",
+          "target": "components/form/radio-group-field.tsx"
+        }
+      ],
+      "docs": "Register it in components/form/use-app-form.tsx: import { RadioGroupField } from \"@/components/form/radio-group-field\", then add RadioGroupField to fieldComponents."
+    },
+    {
+      "name": "rating-field",
+      "type": "registry:component",
+      "title": "Rating Field",
+      "description": "A star rating, with half stars via step={0.5}.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "registryDependencies": [
+        "xmlking/ui/form",
+        "xmlking/ui/rating"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/form/rating-field.tsx",
+          "type": "registry:component",
+          "target": "components/form/rating-field.tsx"
+        }
+      ],
+      "docs": "Register it in components/form/use-app-form.tsx: import { RatingField } from \"@/components/form/rating-field\", then add RatingField to fieldComponents."
+    },
+    {
+      "name": "segmented-control-field",
+      "type": "registry:component",
+      "title": "Segmented Control Field",
+      "description": "Picks one option from a row of segments with a sliding indicator.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "registryDependencies": [
+        "xmlking/ui/form",
+        "xmlking/ui/segmented-control"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/form/segmented-control-field.tsx",
+          "type": "registry:component",
+          "target": "components/form/segmented-control-field.tsx"
+        }
+      ],
+      "docs": "Register it in components/form/use-app-form.tsx: import { SegmentedControlField } from \"@/components/form/segmented-control-field\", then add SegmentedControlField to fieldComponents."
+    },
+    {
+      "name": "select-field",
+      "type": "registry:component",
+      "title": "Select Field",
+      "description": "Picks one value from a short list in a popup.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "registryDependencies": [
+        "select",
+        "xmlking/ui/form"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/form/select-field.tsx",
+          "type": "registry:component",
+          "target": "components/form/select-field.tsx"
+        }
+      ],
+      "docs": "Register it in components/form/use-app-form.tsx: import { SelectField } from \"@/components/form/select-field\", then add SelectField to fieldComponents."
+    },
+    {
+      "name": "slider-field",
+      "type": "registry:component",
+      "title": "Slider Field",
+      "description": "A slider for one number, or a [start, end] range.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "@ui-sdk/react@0.1.0-beta.23",
+        "cn@^0.5.2"
+      ],
+      "registryDependencies": [
+        "field",
+        "xmlking/ui/form"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/form/slider-field.tsx",
+          "type": "registry:component",
+          "target": "components/form/slider-field.tsx"
+        }
+      ],
+      "docs": "Register it in components/form/use-app-form.tsx: import { SliderField } from \"@/components/form/slider-field\", then add SliderField to fieldComponents."
+    },
+    {
+      "name": "switch-field",
+      "type": "registry:component",
+      "title": "Switch Field",
+      "description": "A boolean switch with its label and description beside it.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "registryDependencies": [
+        "switch",
+        "xmlking/ui/form"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/form/switch-field.tsx",
+          "type": "registry:component",
+          "target": "components/form/switch-field.tsx"
+        }
+      ],
+      "docs": "Register it in components/form/use-app-form.tsx: import { SwitchField } from \"@/components/form/switch-field\", then add SwitchField to fieldComponents."
+    },
+    {
+      "name": "tag-field",
+      "type": "registry:component",
+      "title": "Tag Field",
+      "description": "Free-form string[] tags with optional suggestions: type a tag and press Enter.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "registryDependencies": [
+        "xmlking/ui/multi-select-field"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/form/tag-field.tsx",
+          "type": "registry:component",
+          "target": "components/form/tag-field.tsx"
+        }
+      ],
+      "docs": "Register it in components/form/use-app-form.tsx: import { TagField } from \"@/components/form/tag-field\", then add TagField to fieldComponents."
+    },
+    {
+      "name": "text-field",
+      "type": "registry:component",
+      "title": "Text Field",
+      "description": "A text input for text, email, url, tel or search values.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "registryDependencies": [
+        "input",
+        "xmlking/ui/form"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/form/text-field.tsx",
+          "type": "registry:component",
+          "target": "components/form/text-field.tsx"
+        }
+      ],
+      "docs": "Register it in components/form/use-app-form.tsx: import { TextField } from \"@/components/form/text-field\", then add TextField to fieldComponents."
+    },
+    {
+      "name": "textarea-field",
+      "type": "registry:component",
+      "title": "Textarea Field",
+      "description": "Multi-line text with an optional character count.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "registryDependencies": [
+        "textarea",
+        "xmlking/ui/form"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/form/textarea-field.tsx",
+          "type": "registry:component",
+          "target": "components/form/textarea-field.tsx"
+        }
+      ],
+      "docs": "Register it in components/form/use-app-form.tsx: import { TextareaField } from \"@/components/form/textarea-field\", then add TextareaField to fieldComponents."
+    },
+    {
+      "name": "toggle-group-field",
+      "type": "registry:component",
+      "title": "Toggle Group Field",
+      "description": "Single (string) or multiple (string[]) choice from a row of toggles.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "registryDependencies": [
+        "toggle-group",
+        "xmlking/ui/form"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/form/toggle-group-field.tsx",
+          "type": "registry:component",
+          "target": "components/form/toggle-group-field.tsx"
+        }
+      ],
+      "docs": "Register it in components/form/use-app-form.tsx: import { ToggleGroupField } from \"@/components/form/toggle-group-field\", then add ToggleGroupField to fieldComponents."
+    },
+    {
+      "name": "form-fields",
+      "type": "registry:component",
+      "title": "Form Fields",
+      "description": "Every form field, with use-app-form.tsx registering them all. Install this to get the whole set at once.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "@tanstack/react-form@1.33.6"
+      ],
+      "registryDependencies": [
+        "xmlking/ui/checkbox-field",
+        "xmlking/ui/checkbox-group-field",
+        "xmlking/ui/combobox-field",
+        "xmlking/ui/date-field",
+        "xmlking/ui/file-upload-field",
+        "xmlking/ui/form",
+        "xmlking/ui/hidden-field",
+        "xmlking/ui/multi-select-field",
+        "xmlking/ui/number-field",
+        "xmlking/ui/otp-field",
+        "xmlking/ui/password-field",
+        "xmlking/ui/radio-group-field",
+        "xmlking/ui/rating-field",
+        "xmlking/ui/segmented-control-field",
+        "xmlking/ui/select-field",
+        "xmlking/ui/slider-field",
+        "xmlking/ui/switch-field",
+        "xmlking/ui/tag-field",
+        "xmlking/ui/text-field",
+        "xmlking/ui/textarea-field",
+        "xmlking/ui/toggle-group-field"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/form/use-app-form.tsx",
+          "type": "registry:component",
+          "target": "components/form/use-app-form.tsx"
+        }
+      ],
+      "docs": "This replaces components/form/use-app-form.tsx with one that registers every field."
+    },
+    {
+      "name": "file-upload",
+      "type": "registry:component",
+      "title": "File Upload",
+      "description": "A drop zone and file list on the UI SDK file input.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "@ui-sdk/core@0.1.0-beta.23",
+        "@ui-sdk/react@0.1.0-beta.23",
+        "class-variance-authority@^0.7.1",
+        "cn@^0.5.2",
+        "lucide-react@^1.84.0"
+      ],
+      "registryDependencies": [
+        "button"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/sumo/file-upload.tsx",
+          "type": "registry:component",
+          "target": "components/sumo/file-upload.tsx"
+        }
+      ]
+    },
+    {
+      "name": "rating",
+      "type": "registry:component",
+      "title": "Rating",
+      "description": "Star rating on the UI SDK rating, with exact partial stars.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "@ui-sdk/core@0.1.0-beta.23",
+        "@ui-sdk/react@0.1.0-beta.23",
+        "class-variance-authority@^0.7.1",
+        "cn@^0.5.2",
+        "lucide-react@^1.84.0"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/sumo/rating.tsx",
+          "type": "registry:component",
+          "target": "components/sumo/rating.tsx"
+        }
+      ]
+    },
+    {
+      "name": "segmented-control",
+      "type": "registry:component",
+      "title": "Segmented Control",
+      "description": "Mutually exclusive segments with a sliding indicator, on the UI SDK.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "@ui-sdk/core@0.1.0-beta.23",
+        "@ui-sdk/react@0.1.0-beta.23",
+        "class-variance-authority@^0.7.1",
+        "cn@^0.5.2",
+        "lucide-react@^1.84.0"
+      ],
+      "registryDependencies": [
+        "toggle"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/sumo/segmented-control.tsx",
+          "type": "registry:component",
+          "target": "components/sumo/segmented-control.tsx"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+---
+import HomeLayout from "@fumapress/astro/components/HomeLayout.astro";
+
+import FormDemo from "#examples/form/form-demo";
+
+import { Hero, Suites } from "#components/home";
+---
+
+<HomeLayout
+  title="xmlking/ui · component suites for shadcn on UI SDK"
+  description="Form fields, primitives and auth components for shadcn's ui-sdk styles, installed from a GitHub registry."
+>
+  <main class="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pb-16">
+    <Hero />
+    <Suites />
+    <section class="grid items-start gap-8 py-8 md:grid-cols-[1fr_28rem]">
+      <div class="flex flex-col gap-3 md:sticky md:top-24">
+        <h2 class="text-2xl font-semibold tracking-tight">Try it</h2>
+        <p class="text-fd-muted-foreground">
+          A form from the suite: a Zod schema, errors once a field is touched, a summary on submit,
+          and the submitted values. Every field is one <code>shadcn add</code> away.
+        </p>
+        <a class="text-sm font-medium underline underline-offset-4" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/docs/form`}>
+          See every field
+        </a>
+      </div>
+      <div class="rounded-xl border bg-background p-6 text-foreground">
+        <FormDemo client:load />
+      </div>
+    </section>
+  </main>
+</HomeLayout>

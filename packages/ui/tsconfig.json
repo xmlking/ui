@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "paths": {
+      // The registry's import paths: shadcn rewrites @/registry/<style>/… to the app's aliases.
+      "@/registry/ui-sdk/*": ["./src/*"]
+    }
+  },
+  "include": ["src", "tests", "scripts", "vite.config.ts"]
+}

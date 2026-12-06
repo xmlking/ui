@@ -1,0 +1,31 @@
+---
+title: File Upload
+description: A drop zone and file list with type, count and size limits.
+---
+
+<ComponentPreview name="file-upload" />
+
+## Installation
+
+<InstallCommand items="file-upload" />
+
+## Usage
+
+```tsx
+import { FileUpload, FileUploadDropzone, FileUploadList } from "@/components/sumo/file-upload";
+
+<FileUpload accept={["image/*", ".pdf"]} maxFiles={3} maxSize={5_000_000} multiple>
+  <FileUploadDropzone hint="Images or PDFs, up to 5 MB" />
+  <FileUploadList />
+</FileUpload>;
+```
+
+## Parts
+
+| Part                 | What it is                                                                                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `FileUpload`         | The [UI SDK File Input](https://ui-sdk.dev/docs/react/components/file-input) root: `accept`, `multiple`, `maxFiles`, `maxSize`, `value`, `onReject`, … |
+| `FileUploadDropzone` | Drop zone with a prompt and a browse button (your style's `Button`). `hint` adds a line; children replace the prompt.                                  |
+| `FileUploadList`     | The chosen files with their size and a remove button. Renders nothing when empty.                                                                      |
+
+`formatFileSize` is exported too. Rejected files never join the value; read them from `onReject`, or use the [File Upload Field](/docs/form/file-upload-field), which explains each rejection.

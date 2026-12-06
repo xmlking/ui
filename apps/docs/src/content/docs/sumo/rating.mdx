@@ -1,0 +1,35 @@
+---
+title: Rating
+description: Star rating with exact partial fills, half steps and a read-only mode.
+---
+
+<ComponentPreview name="rating" />
+
+## Installation
+
+<InstallCommand items="rating" />
+
+## Usage
+
+```tsx
+import { Rating } from "@/components/sumo/rating";
+
+<Rating aria-label="Your rating" step={0.5} value={score} onValueChange={setScore} />;
+```
+
+## Props
+
+Every [UI SDK Rating](https://ui-sdk.dev/docs/react/components/rating) prop, like `value`, `max`, `step`, `readOnly` and `name`, and:
+
+| Prop   | Type                        | Default        |
+| ------ | --------------------------- | -------------- |
+| `size` | `"sm" \| "default" \| "lg"` | `"default"`    |
+| `icon` | `ReactNode`                 | `<StarIcon />` |
+
+## Theming
+
+Stars size with the text: `size` picks small, base or large text, and `className="text-2xl"` works too. The fill color is `--rating-color`, amber by default; set it on the rating or any parent:
+
+```tsx
+<Rating className="[--rating-color:var(--color-primary)]" />
+```

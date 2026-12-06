@@ -1,0 +1,41 @@
+---
+title: Rating Field
+description: A star rating, with half stars via step={0.5}.
+---
+
+<ComponentPreview name="rating-field" />
+
+## Installation
+
+<InstallCommand items="rating-field" />
+
+Then register it in `components/form/use-app-form.tsx`:
+
+```tsx
+import { RatingField } from "@/components/form/rating-field";
+
+fieldComponents: { RatingField },
+```
+
+## Usage
+
+```tsx
+<form.AppField name="rating">
+  {(field) => <field.RatingField label="Rating" step={0.5} size="lg" />}
+</form.AppField>
+```
+
+## Props
+
+The [field props](/docs/form#field-props), every [Rating](https://ui-sdk.dev/docs/react/components/rating) prop like `max`, `step` and `readOnly`, and:
+
+| Prop   | Type                        | Default        |
+| ------ | --------------------------- | -------------- |
+| `size` | `"sm" \| "default" \| "lg"` | `"default"`    |
+| `icon` | `ReactNode`                 | `<StarIcon />` |
+
+It installs the `rating` ui component from this registry, which paints partial stars exactly.
+
+## Value
+
+A `number`, or `undefined` before anyone rates.

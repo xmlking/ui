@@ -1,0 +1,48 @@
+---
+title: Toggle Group Field
+description: Single (string) or multiple (string[]) choice from a row of toggles.
+---
+
+<ComponentPreview name="toggle-group-field" />
+
+## Installation
+
+<InstallCommand items="toggle-group-field" />
+
+Then register it in `components/form/use-app-form.tsx`:
+
+```tsx
+import { ToggleGroupField } from "@/components/form/toggle-group-field";
+
+fieldComponents: { ToggleGroupField },
+```
+
+## Usage
+
+```tsx
+<form.AppField name="align">
+  {(field) => (
+    <field.ToggleGroupField
+      label="Alignment"
+      variant="outline"
+      options={[
+        { label: <AlignLeftIcon />, value: "left", "aria-label": "Left" },
+        { label: <AlignRightIcon />, value: "right", "aria-label": "Right" },
+      ]}
+    />
+  )}
+</form.AppField>
+```
+
+## Props
+
+The [field props](/docs/form#field-props), the [Toggle Group](https://ui-sdk.dev/docs/react/components/toggle) props like `variant`, `size` and `spacing`, and:
+
+| Prop       | Type                                                           | Notes                                   |
+| ---------- | -------------------------------------------------------------- | --------------------------------------- |
+| `options`  | `{ label: ReactNode; value: string; "aria-label"?: string }[]` | Give icon-only toggles an `aria-label`. |
+| `multiple` | `boolean`                                                      | Switches the value to `string[]`.       |
+
+## Value
+
+A `string` (or `undefined` when none is pressed), or a `string[]` with `multiple`.

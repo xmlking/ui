@@ -1,0 +1,4 @@
+/* the ui-sdk-nova theme, as `shadcn init -b ui-sdk -p nova` writes it */
+@import "@xmlking/ui/styles/globals.css";
+
+@source "./";

@@ -1,0 +1,92 @@
+---
+title: Installation
+description: Install items from the xmlking/ui GitHub registry into a shadcn project.
+---
+
+This repository is a [shadcn GitHub registry](https://ui.shadcn.com/docs/registry/github): `shadcn add` reads items straight from it, with no registry server and nothing to configure in `components.json`.
+
+<Steps>
+<Step>
+
+### Set up a ui-sdk shadcn project
+
+The items are built for shadcn's `ui-sdk-*` styles, like `ui-sdk-nova`. In a new project:
+
+```bash
+bunx shadcn@latest init -b ui-sdk -p nova
+```
+
+The `ui-sdk` base needs shadcn 4.24 or newer.
+
+</Step>
+<Step>
+
+### Install items
+
+Install the whole form suite, with `use-app-form.tsx` already registering every field:
+
+<InstallCommand items="form-fields" />
+
+Or install the form core and only the fields you need:
+
+<InstallCommand items="form text-field select-field" />
+
+Then register each field in `components/form/use-app-form.tsx`:
+
+```tsx title="components/form/use-app-form.tsx"
+import { SelectField } from "@/components/form/select-field";
+import { TextField } from "@/components/form/text-field";
+
+export const { useAppForm, withForm, withFieldGroup } = createFormHook({
+  fieldContext,
+  formContext,
+  fieldComponents: { SelectField, TextField },
+  formComponents: { FormErrors, FormWrapper, ResetButton, SubmitButton },
+});
+```
+
+</Step>
+</Steps>
+
+## Pin a release
+
+Without a ref, items come from the default branch. Pin a tag or commit for reproducible installs:
+
+<InstallCommand items="form-fields" ref="v0.1.0" />
+
+Tagged releases pin the registry's internal dependencies to the same tag, so `form-fields#v0.1.0` installs `form#v0.1.0` and every field at `v0.1.0` too.
+
+## Browse the registry
+
+```bash
+bunx shadcn@latest list xmlking/ui
+bunx shadcn@latest view xmlking/ui/text-field
+bunx shadcn@latest add xmlking/ui/text-field --dry-run
+```
+
+## What gets installed
+
+| Path                | From                                                                 |
+| ------------------- | -------------------------------------------------------------------- |
+| `components/form/*` | this registry: the form core, the hook and the fields                |
+| `components/sumo/*` | this registry: rating, segmented control and file upload             |
+| `components/ui/*`   | your project's shadcn style: `field`, `input`, `select`, `button`, … |
+
+Items depend on `@tanstack/react-form`, `@ui-sdk/react` and `@ui-sdk/core`; `shadcn add` installs them. The form core also adds one rule to your global CSS, `[data-ending-style] { animation-fill-mode: forwards !important }`, so closing popups hold their faded-out last frame instead of flashing back before they're removed.
+
+<Callout type="warn">
+  `shadcn add --overwrite` replaces `use-app-form.tsx` with the registry's version, dropping the
+  fields you registered. Without `--overwrite`, files you already have are left alone.
+</Callout>
+
+## Behind a TLS-inspecting proxy
+
+`shadcn add` reads files from `raw.githubusercontent.com`. If a corporate proxy re-signs that traffic, Node fails with `unable to get local issuer certificate`. Point Node at your organization's root certificate instead of turning certificate checks off:
+
+```bash
+export NODE_EXTRA_CA_CERTS=~/certs/your-org-ca.pem
+```
+
+## Without `shadcn init -b ui-sdk`
+
+On an older shadcn CLI, set `"style": "ui-sdk-nova"` in `components.json` yourself. `shadcn add` then installs the `ui-sdk-nova` components, and the suites bring the packages the style needs. Add the theme's CSS with `@layer ui-sdk;` above your Tailwind import, as in the [UI SDK styling guide](https://ui-sdk.dev/docs/react/styling-and-animation).

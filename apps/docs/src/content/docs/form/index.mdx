@@ -1,0 +1,200 @@
+---
+title: Form
+description: useAppForm, the props every field shares, and the form components.
+---
+
+The form suite builds on TanStack Form's [form composition](https://tanstack.com/form/latest/docs/framework/react/guides/form-composition): `createFormHook` binds the fields and form components to a `useAppForm` hook.
+
+<InstallCommand items="form" />
+
+## A form
+
+```tsx
+import { z } from "zod";
+
+import { useAppForm } from "@/components/form/use-app-form";
+
+const schema = z.object({
+  email: z.email("Enter a valid email address"),
+  plan: z.enum(["starter", "pro"], "Choose a plan"),
+});
+
+export function SignUp() {
+  const form = useAppForm({
+    defaultValues: { email: "", plan: undefined as string | undefined },
+    validators: { onSubmit: schema },
+    onSubmit: async ({ value }) => {
+      await signUp(value);
+    },
+  });
+
+  return (
+    <form.AppForm>
+      <form.FormWrapper label="Create your account">
+        <form.AppField name="email">
+          {(field) => <field.TextField label="Email" type="email" />}
+        </form.AppField>
+        <form.AppField name="plan">
+          {(field) => (
+            <field.SelectField
+              label="Plan"
+              options={[
+                { label: "Starter", value: "starter" },
+                { label: "Pro", value: "pro" },
+              ]}
+            />
+          )}
+        </form.AppField>
+        <form.FormErrors />
+        <form.SubmitButton>Sign up</form.SubmitButton>
+      </form.FormWrapper>
+    </form.AppForm>
+  );
+}
+```
+
+## Field props
+
+Every field takes these, besides its own:
+
+| Prop           | Type                                              | Notes                                                                                             |
+| -------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `label`        | `string`                                          | Required. Names the control.                                                                      |
+| `description`  | `ReactNode`                                       | Under the control.                                                                                |
+| `tooltip`      | `ReactNode`                                       | A help icon by the label: a string shows a tooltip, anything else a hover card. Text fields only. |
+| `tooltipSide`  | `"top" \| "right" \| "bottom" \| "left"`          |                                                                                                   |
+| `tooltipAlign` | `"start" \| "center" \| "end"`                    |                                                                                                   |
+| `classNames`   | `{ base?, label?, input?, error?, description? }` | Class names for each part.                                                                        |
+
+Errors show once a field is touched and invalid. A field is touched when it loses focus, or when the form is submitted.
+
+Choice fields take `options`:
+
+```ts
+type FieldOption = { label: string; value: string; description?: ReactNode; disabled?: boolean };
+```
+
+## Form components
+
+| Component      | What it does                                                                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `FormWrapper`  | A `<form>` that submits through TanStack Form, with an optional `label` and `description`. Sets `noValidate`, so your schema owns every message. |
+| `FormErrors`   | Lists every error in the form after a failed submit. `title` changes its heading.                                                                |
+| `SubmitButton` | Disabled while the form can't submit or is submitting, with a spinner. `pending` shows the spinner for work the form doesn't track.              |
+| `ResetButton`  | Resets the form to its default values. Disabled until the form changes.                                                                          |
+
+## Server errors
+
+Check values on your server in an `onSubmitAsync` validator. Return `{ fields }` to show an error on a field; `onSubmit` only runs once it returns nothing:
+
+```tsx
+const form = useAppForm({
+  defaultValues: { slug: "" },
+  validators: {
+    onSubmit: schema,
+    onSubmitAsync: async ({ value }) => {
+      const { available } = await checkSlug({ data: value.slug }); // a server function
+      return available ? undefined : { fields: { slug: "That slug is taken" } };
+    },
+  },
+  onSubmit: async ({ value }) => createProject({ data: value }),
+});
+```
+
+Errors can be plain strings or schema issues with a `message`.
+
+## Split a form
+
+Use `withForm` to move a section of a large form into its own component, keeping full types:
+
+```tsx
+const ContactSection = withForm({
+  defaultValues: { email: "", phone: "" },
+  render: function Render({ form }) {
+    return (
+      <form.AppField name="email">
+        {(field) => <field.TextField label="Email" type="email" />}
+      </form.AppField>
+    );
+  },
+});
+
+<ContactSection form={form} />;
+```
+
+The [web app](https://github.com/xmlking/ui/tree/main/apps/web) builds a whole form this way.
+
+## Fields
+
+Each field page shows its value type: what your schema validates and what your `onSubmit` receives.
+
+<Cards>
+  <Card title="Text" href="/docs/form/text-field" description="Text, email, url, tel and search." />
+  <Card
+    title="Textarea"
+    href="/docs/form/textarea-field"
+    description="Multi-line, with a character count."
+  />
+  <Card
+    title="Password"
+    href="/docs/form/password-field"
+    description="With a show and hide toggle."
+  />
+  <Card
+    title="Number"
+    href="/docs/form/number-field"
+    description="A number, or undefined when empty."
+  />
+  <Card title="OTP" href="/docs/form/otp-field" description="One-time codes in grouped slots." />
+  <Card
+    title="Hidden"
+    href="/docs/form/hidden-field"
+    description="A value the user doesn't edit."
+  />
+  <Card title="Checkbox" href="/docs/form/checkbox-field" description="Consents and opt-ins." />
+  <Card title="Switch" href="/docs/form/switch-field" description="On or off settings." />
+  <Card
+    title="Checkbox Group"
+    href="/docs/form/checkbox-group-field"
+    description="Several choices as a string[]."
+  />
+  <Card
+    title="Radio Group"
+    href="/docs/form/radio-group-field"
+    description="One choice, as a list or cards."
+  />
+  <Card title="Select" href="/docs/form/select-field" description="One choice from a short list." />
+  <Card
+    title="Combobox"
+    href="/docs/form/combobox-field"
+    description="One choice you search for."
+  />
+  <Card
+    title="Multi Select"
+    href="/docs/form/multi-select-field"
+    description="Chips, limits and new values."
+  />
+  <Card title="Tags" href="/docs/form/tag-field" description="Free-form tags with suggestions." />
+  <Card
+    title="Toggle Group"
+    href="/docs/form/toggle-group-field"
+    description="Toolbar-style single or multiple choice."
+  />
+  <Card
+    title="Segmented Control"
+    href="/docs/form/segmented-control-field"
+    description="Segments with a sliding indicator."
+  />
+  <Card title="Slider" href="/docs/form/slider-field" description="A value or a range." />
+  <Card title="Rating" href="/docs/form/rating-field" description="Stars, including half stars." />
+  <Card
+    title="Date"
+    href="/docs/form/date-field"
+    description="Single, multiple or range, as ISO dates."
+  />
+  <Card
+    title="File Upload"
+    href="/docs/form/file-upload-field"
+    description="Drop, paste or browse, with limits."
+  />
+</Cards>

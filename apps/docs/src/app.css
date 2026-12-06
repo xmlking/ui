@@ -1,0 +1,10 @@
+/* the ui-sdk-nova theme the fields are styled for; it imports Tailwind */
+@import "@xmlking/ui/styles/globals.css";
+
+/* Fumadocs colors from the shadcn theme above */
+@import "fumadocs-ui/css/shadcn.css";
+@import "fumadocs-ui/css/preset.css";
+@import "@fumapress/astro/css/preset.css";
+
+@source "./";
+@source "../content";

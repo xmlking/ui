@@ -1,0 +1,47 @@
+---
+title: Multi Select Field
+description: Picks several values shown as removable chips, with search, a limit and optional creation.
+---
+
+<ComponentPreview name="multi-select-field" />
+
+## Installation
+
+<InstallCommand items="multi-select-field" />
+
+Then register it in `components/form/use-app-form.tsx`:
+
+```tsx
+import { MultiSelectField } from "@/components/form/multi-select-field";
+
+fieldComponents: { MultiSelectField },
+```
+
+## Usage
+
+```tsx
+<form.AppField name="frameworks">
+  {(field) => (
+    <field.MultiSelectField label="Frameworks" options={frameworks} maxSelected={3} creatable />
+  )}
+</form.AppField>
+```
+
+## Props
+
+The [field props](/docs/form#field-props) and:
+
+| Prop               | Type                       | Notes                                                    |
+| ------------------ | -------------------------- | -------------------------------------------------------- |
+| `options`          | `FieldOption[]`            |                                                          |
+| `maxSelected`      | `number`                   | Other options disable once it's reached.                 |
+| `creatable`        | `boolean`                  | Offers typed text that matches no option as a new value. |
+| `normalizeCreated` | `(text: string) => string` | Defaults to trimming.                                    |
+| `minCreateLength`  | `number`                   | Defaults to `1`.                                         |
+| `placeholder`      | `string`                   | Defaults to `"Add…"`.                                    |
+
+Values that aren't in `options`, created or from your data, show as chips with the value as their label.
+
+## Value
+
+A `string[]`. Backspace in the empty input removes the last chip.

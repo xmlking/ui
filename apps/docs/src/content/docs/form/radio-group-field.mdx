@@ -1,0 +1,41 @@
+---
+title: Radio Group Field
+description: Picks one option from a list or from selectable cards.
+---
+
+<ComponentPreview name="radio-group-field" />
+
+## Installation
+
+<InstallCommand items="radio-group-field" />
+
+Then register it in `components/form/use-app-form.tsx`:
+
+```tsx
+import { RadioGroupField } from "@/components/form/radio-group-field";
+
+fieldComponents: { RadioGroupField },
+```
+
+## Usage
+
+```tsx
+<form.AppField name="plan">
+  {(field) => <field.RadioGroupField label="Plan" options={plans} variant="card" />}
+</form.AppField>
+```
+
+## Props
+
+`label`, `description`, `classNames`, every [Radio Group](https://ui-sdk.dev/docs/react/components/radio) prop, and:
+
+| Prop      | Type               | Default  |
+| --------- | ------------------ | -------- |
+| `options` | `FieldOption[]`    |          |
+| `variant` | `"list" \| "card"` | `"list"` |
+
+Lay cards out in a row with `className="grid grid-cols-3"`.
+
+## Value
+
+The checked option’s `value`, or `undefined` before one is checked.

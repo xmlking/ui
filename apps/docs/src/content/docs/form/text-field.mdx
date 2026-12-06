@@ -1,0 +1,38 @@
+---
+title: Text Field
+description: A text input for text, email, url, tel or search values.
+---
+
+<ComponentPreview name="text-field" />
+
+## Installation
+
+<InstallCommand items="text-field" />
+
+Then register it in `components/form/use-app-form.tsx`:
+
+```tsx
+import { TextField } from "@/components/form/text-field";
+
+fieldComponents: { TextField },
+```
+
+## Usage
+
+```tsx
+<form.AppField name="email">
+  {(field) => <field.TextField label="Email" type="email" placeholder="ada@example.com" />}
+</form.AppField>
+```
+
+## Props
+
+The [field props](/docs/form#field-props), every [Input](https://ui-sdk.dev/docs/react/components/input) prop, and:
+
+| Prop   | Type                                              | Default  |
+| ------ | ------------------------------------------------- | -------- |
+| `type` | `"text" \| "email" \| "url" \| "tel" \| "search"` | `"text"` |
+
+## Value
+
+A `string`.
