@@ -6,7 +6,7 @@ export default defineSuite({
     name: "auth",
     title: "Auth",
     description:
-      "Better Auth views on TanStack Query, Form and Router: sign in, sign up (with typed additional fields and a password strength meter), forgot and reset password, verify email with open-your-inbox links, sign out, error, callback and redirect views, social buttons and the user menu with a theme switch, with AuthProvider, session and mutation hooks, error messages for better-auth's codes, overridable text and the plugin type.",
+      "Better Auth views on TanStack Query, Form and Router: sign in, sign up (with typed additional fields and a password strength meter), forgot and reset password, verify email with open-your-inbox links, sign out, error, callback and redirect views, social buttons, a captcha slot and the user menu with a theme switch and guest accounts, with AuthProvider, session and mutation hooks, error messages for better-auth's codes, overridable text and the plugin type.",
     files: [
       "additional-field.tsx",
       "auth-card.tsx",
@@ -14,7 +14,9 @@ export default defineSuite({
       "auth-redirect.tsx",
       "auth-result.tsx",
       "auth-view.tsx",
+      "captcha.tsx",
       "forgot-password.tsx",
+      "last-used-badge.tsx",
       "open-inbox-button.tsx",
       "password-strength.tsx",
       "provider-buttons.tsx",
@@ -70,20 +72,46 @@ export default defineSuite({
     "auth-email-otp": {
       title: "Auth Email OTP",
       description:
-        "Passwordless sign in by emailed one-time code, for better-auth's email OTP plugin: a sign-in button and a view that sends the code, then takes it.",
-      files: ["email-otp/email-otp.tsx", "email-otp/email-otp-client.ts"],
+        "Emailed one-time codes, for better-auth's email OTP plugin: passwordless sign in, and as options, codes instead of links to verify the email, reset the password and change the email.",
+      files: [
+        "email-otp/email-otp.tsx",
+        "email-otp/email-otp-flows.tsx",
+        "email-otp/otp-form.tsx",
+        "email-otp/email-otp-client.ts",
+      ],
     },
     "auth-username": {
       title: "Auth Username",
       description:
-        "Usernames, for better-auth's username plugin: sign in with a username or an email, and pick a username at sign up, checked as it's typed.",
-      files: ["username/username.tsx", "username/username-client.ts"],
+        "Usernames, for better-auth's username plugin: sign in with a username or an email, pick a username at sign up and change it in settings, checked as it's typed.",
+      files: ["username/username.tsx", "username/username-card.tsx", "username/username-client.ts"],
     },
     "auth-passkey": {
       title: "Auth Passkey",
       description:
-        "Passkeys, for @better-auth/passkey: a sign-in button in browsers that support them, a settings card to add and remove them, and a way to confirm it's you before a sensitive change.",
+        "Passkeys, for @better-auth/passkey: a sign-in button in browsers that support them, a settings card to add, rename and remove them, and a way to confirm it's you before a sensitive change.",
       files: ["passkey/passkey.tsx", "passkey/passkeys-card.tsx", "passkey/passkey-client.ts"],
+    },
+    "auth-last-login-method": {
+      title: "Auth Last Login Method",
+      description:
+        'A "Last used" badge on the sign-in method this device used last, for better-auth\'s last login method plugin.',
+      files: [
+        "last-login-method/last-login-method.tsx",
+        "last-login-method/last-login-method-client.ts",
+      ],
+    },
+    "auth-anonymous": {
+      title: "Auth Anonymous",
+      description:
+        "Guests, for better-auth's anonymous plugin: Continue as guest under the sign-in form, then sign up to keep their work.",
+      files: ["anonymous/anonymous.tsx", "anonymous/anonymous-client.ts"],
+    },
+    "auth-multi-session": {
+      title: "Auth Multi-Session",
+      description:
+        "Several accounts on one device, for better-auth's multi-session plugin: switch and add accounts from the user menu, and a settings card to switch or sign out one.",
+      files: ["multi-session/multi-session.tsx", "multi-session/multi-session-client.ts"],
     },
     "auth-emails": {
       title: "Auth Emails",

@@ -13,6 +13,8 @@ import {
 } from "@/registry/ui-sdk/components/ui/card";
 import { Spinner } from "@/registry/ui-sdk/components/ui/spinner";
 
+import { LastUsedBadge } from "@/registry/ui-sdk/components/auth/last-used-badge";
+
 /** The frame of every auth view: a titled card with an optional footer for links. */
 export function AuthCard({
   title,
@@ -115,16 +117,23 @@ export function AuthPrompt({
 export function AuthMethodLink({
   href,
   icon,
+  method,
   children,
 }: {
   href: string;
   icon: React.ReactNode;
+  /** better-auth's name for the method, like `"magic-link"`, for the "Last used" badge. */
+  method?: string;
   children: React.ReactNode;
 }) {
   return (
-    <RouterLink className={cn(buttonVariants({ variant: "outline" }), "w-full")} href={href}>
+    <RouterLink
+      className={cn(buttonVariants({ variant: "outline" }), "relative w-full")}
+      href={href}
+    >
       {icon}
       {children}
+      {method && <LastUsedBadge method={method} />}
     </RouterLink>
   );
 }

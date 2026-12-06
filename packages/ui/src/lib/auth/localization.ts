@@ -25,6 +25,12 @@ export const defaultLocalization = {
     numberTooSmall: "Use {min} or more.",
     numberTooLarge: "Use {max} or less.",
   },
+  captcha: {
+    required: "Complete the check to continue.",
+  },
+  lastUsed: {
+    badge: "Last used",
+  },
   passwordStrength: {
     label: "Password strength",
     weak: "Weak",
@@ -46,6 +52,7 @@ export const defaultLocalization = {
     title: "Create an account",
     description: "Enter your details to get started.",
     submit: "Create account",
+    guestNotice: "You're using a guest account. Sign up to keep what you've done so far.",
     haveAccount: "Already have an account?",
     signIn: "Sign in",
   },
@@ -101,6 +108,8 @@ export const defaultLocalization = {
     signUp: "Sign up",
     signOut: "Sign out",
     theme: "Theme",
+    guest: "Guest",
+    guestHint: "Create an account to keep your work.",
   },
   theme: {
     title: "Appearance",
@@ -231,6 +240,10 @@ export const defaultLocalization = {
     PASSWORD_TOO_LONG: "That password is too long.",
     PASSWORD_TOO_SHORT: "That password is too short.",
     SESSION_EXPIRED: "Your session has expired. Sign in again.",
+    VERIFICATION_FAILED: "The check didn't pass. Try again.",
+    MISSING_RESPONSE: "Complete the check to continue.",
+    ANONYMOUS_USERS_CANNOT_SIGN_IN_AGAIN_ANONYMOUSLY: "You're already signed in as a guest.",
+    INVALID_SESSION_TOKEN: "That account is signed out. Sign in to it again.",
     SESSION_NOT_FRESH: "Confirm it's you to continue.",
     USER_NOT_FOUND: "That account no longer exists.",
     INVALID_USER: "That link is for a different account.",

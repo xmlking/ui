@@ -4,7 +4,7 @@ import { UserIcon } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/registry/ui-sdk/components/ui/avatar";
 import { Skeleton } from "@/registry/ui-sdk/components/ui/skeleton";
 
-import type { User } from "@/registry/ui-sdk/lib/auth/auth-client";
+import { isGuest, type User } from "@/registry/ui-sdk/lib/auth/auth-client";
 import { useSession } from "@/registry/ui-sdk/lib/auth/queries";
 
 type AvatarUser = Pick<User, "name" | "email"> & { image?: string | null };
@@ -24,7 +24,7 @@ export function initials({ name, email }: AvatarUser) {
   return email.slice(0, 2).toUpperCase();
 }
 
-/** The user's picture, else their initials. Without a `user`, the signed-in one. */
+/** The user's picture, else their initials, or an icon for a guest. Without a `user`, the signed-in one. */
 export function UserAvatar({
   user,
   size = "default",
@@ -45,7 +45,11 @@ export function UserAvatar({
       {shown?.image && <AvatarImage alt={shown.name} src={shown.image} />}
       {/* The delay keeps initials from flashing while a quick image loads. */}
       <AvatarFallback delay={shown?.image ? 600 : undefined}>
-        {shown ? initials(shown) : <UserIcon aria-hidden="true" className="size-4" />}
+        {shown && !isGuest(shown as User) ? (
+          initials(shown)
+        ) : (
+          <UserIcon aria-hidden="true" className="size-4" />
+        )}
       </AvatarFallback>
     </Avatar>
   );

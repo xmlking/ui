@@ -34,6 +34,18 @@ export type AvatarOptions = {
   size?: number;
 };
 
+/**
+ * A captcha widget for better-auth's captcha plugin, like Cloudflare Turnstile, reCAPTCHA or
+ * hCaptcha's React component. It shows on sign in, sign up and forgot password, and its token
+ * goes with the request as the `header` better-auth reads.
+ */
+export type CaptchaOptions = {
+  /** Renders the provider's widget and reports its token, or `null` once it expires. */
+  widget: React.ComponentType<{ onToken: (token: string | null) => void }>;
+  /** Default `x-captcha-response`. */
+  header?: string;
+};
+
 /** The app's theme, from whatever provider it has, like next-themes' `useTheme()`. */
 export type ThemeOptions = {
   /** The chosen theme, like `"system"`; `undefined` until the provider knows it. */
@@ -66,12 +78,14 @@ export type AuthConfig = {
   avatar?: AvatarOptions | false;
   /** An Appearance card and a theme menu in the UserButton. */
   theme?: ThemeOptions;
+  captcha?: CaptchaOptions;
   localization?: LocalizationOverrides;
 };
 
 export type ResolvedAuthConfig = Required<
-  Omit<AuthConfig, "emailAndPassword" | "localization" | "avatar" | "theme">
+  Omit<AuthConfig, "emailAndPassword" | "localization" | "avatar" | "theme" | "captcha">
 > & {
+  captcha: CaptchaOptions | undefined;
   emailAndPassword: EmailAndPasswordOptions;
   avatar: (AvatarOptions & { size: number }) | false;
   theme: ThemeOptions | undefined;
@@ -99,6 +113,7 @@ export function AuthProvider({
   deleteUser = false,
   avatar = {},
   theme,
+  captcha,
   localization,
 }: AuthConfig & { children: React.ReactNode; toaster?: boolean }) {
   const value: ResolvedAuthConfig = {
@@ -122,6 +137,7 @@ export function AuthProvider({
     deleteUser,
     avatar: avatar && { size: 256, ...avatar },
     theme,
+    captcha,
     localization: mergeLocalization(localization),
     overrides: localization ?? {},
   };

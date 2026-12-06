@@ -5,6 +5,7 @@ import { Button } from "@/registry/ui-sdk/components/ui/button";
 import { Spinner } from "@/registry/ui-sdk/components/ui/spinner";
 
 import { AuthCard, AuthLink } from "@/registry/ui-sdk/components/auth/auth-card";
+import { useCaptcha } from "@/registry/ui-sdk/components/auth/captcha";
 import { OpenInboxButton } from "@/registry/ui-sdk/components/auth/open-inbox-button";
 import {
   fieldErrors,
@@ -32,6 +33,7 @@ export function ForgotPassword({ className }: { className?: string }) {
   const check = useAuthValidators();
   const submitError = useSubmitError();
   const cooldown = useCooldown(RESEND_SECONDS);
+  const captcha = useCaptcha(() => form.setErrorMap({ onSubmit: undefined }));
   const [sentTo, setSentTo] = React.useState<string>();
 
   const request = useAuthMutation(
@@ -40,6 +42,7 @@ export function ForgotPassword({ className }: { className?: string }) {
         email,
         // better-auth adds `?token=…` (or `?error=INVALID_TOKEN`) to this.
         redirectTo: absoluteURL(paths.link(paths.resetPassword)),
+        fetchOptions: captcha.fetchOptions(),
       }),
     {
       invalidates: [],
@@ -48,13 +51,15 @@ export function ForgotPassword({ className }: { className?: string }) {
         setSentTo(email);
         cooldown.start();
       },
+      // A token works once: the next send needs the check again.
+      onSettled: () => captcha.reset(),
     },
   );
 
   const form = useAuthForm({
     defaultValues: { email: "" },
     validators: {
-      onSubmit: ({ value }) => fieldErrors({ email: check.email(value.email) }),
+      onSubmit: ({ value }) => fieldErrors({ email: check.email(value.email) }) ?? captcha.check(),
       onSubmitAsync: async ({ value }) => {
         try {
           await request.mutateAsync(value.email.trim());
@@ -77,14 +82,20 @@ export function ForgotPassword({ className }: { className?: string }) {
         title={text.sentTitle}
       >
         <OpenInboxButton email={sentTo} />
+        {captcha.widget}
         <Button
           aria-busy={request.isPending || undefined}
           disabled={request.isPending || cooldown.remaining > 0}
-          onClick={() =>
+          onClick={() => {
+            const missing = captcha.check();
+            if (missing) {
+              toast.error(missing.form);
+              return;
+            }
             request.mutate(sentTo, {
               onError: (error) => toast.error(errorMessage(error, localization)),
-            })
-          }
+            });
+          }}
           type="button"
           variant="outline"
         >
@@ -116,6 +127,7 @@ export function ForgotPassword({ className }: { className?: string }) {
               />
             )}
           </form.AppField>
+          {captcha.widget}
           <form.FormError />
           <form.SubmitButton className="w-full">{text.submit}</form.SubmitButton>
         </form.FormWrapper>

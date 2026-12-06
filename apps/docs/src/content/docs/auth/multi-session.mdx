@@ -1,0 +1,29 @@
+---
+title: Multi-Session
+description: Several accounts signed in on one device, with a switcher in the user menu.
+---
+
+<ComponentPreview name="multi-session" />
+
+## Installation
+
+<InstallCommand items="auth-multi-session" />
+
+## Setup
+
+Add better-auth's `multiSession` plugin on the server and `multiSessionClient()` on the client:
+
+```ts title="src/lib/auth-client.ts"
+import { multiSessionClient } from "better-auth/client/plugins";
+import { createAuthClient } from "better-auth/react";
+import { multiSessionPlugin } from "@/components/auth/multi-session/multi-session";
+
+export const authClient = createAuthClient({ plugins: [multiSessionClient()] });
+export const authPlugins = [multiSessionPlugin(authClient)];
+```
+
+## Behavior
+
+The [user menu](/docs/auth/user-button) gets a Switch account submenu: the accounts signed in on this browser, the active one checked, and Add an account, which signs in another and comes back to the page. Switching refetches every auth query, so the whole page shows the new account.
+
+The security tab gets an Accounts on this device card, to switch to an account or sign one out without signing out the rest. Signing out from the menu signs out every account on the device, as better-auth does. Text is in the `multiSession` namespace.

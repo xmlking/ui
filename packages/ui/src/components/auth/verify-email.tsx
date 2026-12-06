@@ -21,7 +21,8 @@ export function rememberEmailToVerify(email: string) {
 
 const subscribe = () => () => {};
 
-function useEmailToVerify() {
+/** The address sign up or sign in last asked to verify, from session storage. */
+export function useEmailToVerify() {
   return React.useSyncExternalStore(
     subscribe,
     () => sessionStorage.getItem(STORAGE_KEY),

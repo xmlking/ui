@@ -1,12 +1,18 @@
 import { passkeyClient } from "@better-auth/passkey/client";
+import { anonymousPlugin } from "@xmlking/ui/components/auth/anonymous/anonymous";
 import { emailOtpPlugin } from "@xmlking/ui/components/auth/email-otp/email-otp";
+import { lastLoginMethodPlugin } from "@xmlking/ui/components/auth/last-login-method/last-login-method";
 import { magicLinkPlugin } from "@xmlking/ui/components/auth/magic-link/magic-link";
+import { multiSessionPlugin } from "@xmlking/ui/components/auth/multi-session/multi-session";
 import { passkeyPlugin } from "@xmlking/ui/components/auth/passkey/passkey";
 import { twoFactorPlugin } from "@xmlking/ui/components/auth/two-factor/two-factor";
 import { usernamePlugin } from "@xmlking/ui/components/auth/username/username";
 import {
+  anonymousClient,
   emailOTPClient,
+  lastLoginMethodClient,
   magicLinkClient,
+  multiSessionClient,
   twoFactorClient,
   usernameClient,
 } from "better-auth/client/plugins";
@@ -19,6 +25,9 @@ export const authClient = createAuthClient({
     emailOTPClient(),
     twoFactorClient(),
     passkeyClient(),
+    anonymousClient(),
+    multiSessionClient(),
+    lastLoginMethodClient(),
   ],
 });
 
@@ -26,7 +35,11 @@ export const authClient = createAuthClient({
 export const authPlugins = [
   usernamePlugin(authClient),
   magicLinkPlugin(authClient),
-  emailOtpPlugin(authClient),
+  // Codes, not links, to reset a password and change the email.
+  emailOtpPlugin(authClient, { forgotPassword: true, changeEmail: true }),
   passkeyPlugin(authClient),
   twoFactorPlugin(authClient),
+  anonymousPlugin(authClient),
+  multiSessionPlugin(authClient),
+  lastLoginMethodPlugin(authClient),
 ];

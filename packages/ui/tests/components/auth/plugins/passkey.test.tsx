@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { page } from "vite-plus/test/browser/context";
+import { page, userEvent } from "vite-plus/test/browser/context";
 
 import { passkeyPlugin } from "@/registry/ui-sdk/components/auth/passkey/passkey";
 import { createFakeAuthClient } from "@/registry/ui-sdk/testing/fake-auth-client";
@@ -53,5 +53,49 @@ describe("passkeyPlugin", () => {
     await passkeys.getByRole("button", { name: "Remove MacBook" }).click();
     await expect.element(toasts().getByText("Removed MacBook.")).toBeVisible();
     await expect.element(passkeys.getByRole("listitem")).toHaveLength(1);
+  });
+
+  it("renames a passkey in place", async () => {
+    const fake = createFakeAuthClient({
+      users: [{ ...ada, passkeys: ["MacBook"] }],
+      signedInAs: ada.email,
+    });
+    const { screen } = await renderWithAuth(null, {
+      path: "/settings/security",
+      fake,
+      plugins: [passkeyPlugin(fake)],
+    });
+    const passkeys = screen.getByRole("list", { name: "Passkeys" });
+    await passkeys.getByRole("button", { name: "Rename MacBook" }).click();
+    const name = passkeys.getByRole("textbox", { name: "Name" });
+    await expect.element(name).toHaveValue("MacBook");
+
+    await name.fill(" ");
+    await passkeys.getByRole("button", { name: "Save" }).click();
+    await expect.element(passkeys.getByText("Give it a name.")).toBeVisible();
+
+    await name.fill("Work laptop");
+    await passkeys.getByRole("button", { name: "Save" }).click();
+    await expect.element(toasts().getByText("Renamed to Work laptop.")).toBeVisible();
+    await expect.element(passkeys.getByText("Work laptop")).toBeVisible();
+    expect(passkeys.getByRole("textbox").query()).toBeNull();
+  });
+
+  it("cancels a rename with Escape", async () => {
+    const fake = createFakeAuthClient({
+      users: [{ ...ada, passkeys: ["MacBook"] }],
+      signedInAs: ada.email,
+    });
+    const { screen } = await renderWithAuth(null, {
+      path: "/settings/security",
+      fake,
+      plugins: [passkeyPlugin(fake)],
+    });
+    const passkeys = screen.getByRole("list", { name: "Passkeys" });
+    await passkeys.getByRole("button", { name: "Rename MacBook" }).click();
+    await passkeys.getByRole("textbox", { name: "Name" }).fill("Other");
+    await userEvent.keyboard("{Escape}");
+    await expect.element(passkeys.getByText("MacBook")).toBeVisible();
+    expect(passkeys.getByRole("textbox").query()).toBeNull();
   });
 });

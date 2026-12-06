@@ -13,6 +13,9 @@
     "email-otp",
     "username",
     "passkey",
-    "two-factor"
+    "two-factor",
+    "anonymous",
+    "multi-session",
+    "last-login-method"
   ]
 }

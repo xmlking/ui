@@ -1,0 +1,37 @@
+---
+title: Last Login Method
+description: A "Last used" badge on the sign-in method this device used last.
+---
+
+<ComponentPreview name="last-login-method" />
+
+## Installation
+
+<InstallCommand items="auth-last-login-method" />
+
+## Setup
+
+Add better-auth's `lastLoginMethod` plugin on the server and `lastLoginMethodClient()` on the client:
+
+```ts title="src/lib/auth-client.ts"
+import { lastLoginMethodClient } from "better-auth/client/plugins";
+import { createAuthClient } from "better-auth/react";
+import { lastLoginMethodPlugin } from "@/components/auth/last-login-method/last-login-method";
+
+export const authClient = createAuthClient({ plugins: [lastLoginMethodClient()] });
+export const authPlugins = [lastLoginMethodPlugin(authClient)];
+```
+
+## Behavior
+
+better-auth keeps the method in a cookie after each sign in, and the badge shows on its button: the email form (`email`), a social provider (`github`, `google`, …), a [passkey](/docs/auth/passkey), a [magic link](/docs/auth/magic-link) or an [email code](/docs/auth/email-otp). The cookie is read in the browser only, so the server render has no badge.
+
+better-auth doesn't name a [username](/docs/auth/username) sign in itself; give it a `customResolveMethod` so the username form gets the badge too:
+
+```ts title="auth.ts"
+lastLoginMethod({
+  customResolveMethod: (ctx) => (ctx.path === "/sign-in/username" ? "username" : null),
+});
+```
+
+Your own sign-in methods can show it with `<LastUsedBadge method="…" />`, or `method` on `AuthMethodLink`. Text is in the `lastUsed` namespace.

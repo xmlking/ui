@@ -17,5 +17,6 @@ export type PasskeyClient = AuthClient & {
     addPasskey(input?: { name?: string }): Promise<AuthResult<unknown>>;
     listUserPasskeys(): Promise<AuthResult<Passkey[]>>;
     deletePasskey: AuthCall<{ id: string }>;
+    updatePasskey: AuthCall<{ id: string; name: string }>;
   };
 };

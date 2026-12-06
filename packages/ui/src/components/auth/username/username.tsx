@@ -1,19 +1,14 @@
 import { SignIn } from "@/registry/ui-sdk/components/auth/sign-in";
 import { SignUp } from "@/registry/ui-sdk/components/auth/sign-up";
+import {
+  UsernameCard,
+  usernameText,
+  useUsernameCheck,
+} from "@/registry/ui-sdk/components/auth/username/username-card";
 import type { UsernameClient } from "@/registry/ui-sdk/components/auth/username/username-client";
 import { useLocalization } from "@/registry/ui-sdk/lib/auth/auth-provider";
 import { format } from "@/registry/ui-sdk/lib/auth/localization";
 import { defineAuthPlugin } from "@/registry/ui-sdk/lib/auth/plugin";
-
-export const usernameText = {
-  usernameOrEmail: "Username or email",
-  username: "Username",
-  usernameDescription: "{min} to {max} letters, numbers, underscores or dots.",
-  required: "Enter your username or email.",
-  usernameRequired: "Choose a username.",
-  invalid: "Use {min} to {max} letters, numbers, underscores or dots.",
-  taken: "That username is taken. Try another.",
-};
 
 export type UsernameOptions = {
   /** Match the server's `minUsernameLength` and `maxUsernameLength`. */
@@ -29,6 +24,8 @@ function UsernameSignIn({ client, className }: { client: UsernameClient; classNa
       identifier={{
         label: text.usernameOrEmail,
         autoComplete: "username",
+        // better-auth names a username sign in only with a `customResolveMethod`.
+        method: ["email", "username"],
         validate: (value) => (value.trim() ? undefined : text.required),
         signIn: ({ identifier, ...rest }) =>
           identifier.includes("@")
@@ -51,8 +48,7 @@ function UsernameSignUp({
   className?: string;
 }) {
   const text = useLocalization("username", usernameText);
-  const pattern = new RegExp(`^[a-zA-Z0-9_.]{${minLength},${maxLength}}$`);
-  const limits = { min: minLength, max: maxLength };
+  const check = useUsernameCheck(minLength, maxLength);
   return (
     <SignUp
       className={className}
@@ -61,13 +57,8 @@ function UsernameSignUp({
           name: "username",
           label: text.username,
           autoComplete: "username",
-          description: format(text.usernameDescription, limits),
-          validate: (value) =>
-            !value.trim()
-              ? text.usernameRequired
-              : pattern.test(value.trim())
-                ? undefined
-                : format(text.invalid, limits),
+          description: format(text.usernameDescription, { min: minLength, max: maxLength }),
+          validate: check,
           validateAsync: async (username) => {
             const { data } = await client.isUsernameAvailable({ username: username.trim() });
             return data?.available === false ? text.taken : undefined;
@@ -86,8 +77,8 @@ function UsernameSignUp({
 }
 
 /**
- * Usernames: sign in with a username or an email, and choose a username, checked as it's
- * typed, when signing up. Pass the client created with `usernameClient()`.
+ * Usernames: sign in with a username or an email, choose a username, checked as it's typed,
+ * when signing up, and change it in a Username card on the Account tab. Pass the client created with `usernameClient()`.
  */
 export function usernamePlugin(
   client: UsernameClient,
@@ -106,5 +97,15 @@ export function usernamePlugin(
         />
       ),
     },
+    settings: [
+      {
+        tab: "account",
+        component: () => (
+          <UsernameCard client={client} maxLength={maxLength} minLength={minLength} />
+        ),
+      },
+    ],
   });
 }
+
+export { usernameText };

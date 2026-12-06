@@ -49,6 +49,9 @@ const SUBJECTS: Record<FakeAuthClient["outbox"][number]["kind"], string> = {
   "magic-link": "Your sign-in link",
   "sign-in-otp": "Your sign-in code",
   "two-factor-otp": "Your two-factor code",
+  "verification-otp": "Your verification code",
+  "reset-password-otp": "Your password reset code",
+  "change-email-otp": "Your email change code",
   "delete-account": "Confirm deleting your account",
 };
 

@@ -1,0 +1,29 @@
+---
+title: Anonymous
+description: Let people try the app as a guest, then sign up and keep their work.
+---
+
+<ComponentPreview name="anonymous" />
+
+## Installation
+
+<InstallCommand items="auth-anonymous" />
+
+## Setup
+
+Add better-auth's `anonymous` plugin on the server, with an `onLinkAccount` that moves the guest's data to the real account, and `anonymousClient()` on the client:
+
+```ts title="src/lib/auth-client.ts"
+import { anonymousClient } from "better-auth/client/plugins";
+import { createAuthClient } from "better-auth/react";
+import { anonymousPlugin } from "@/components/auth/anonymous/anonymous";
+
+export const authClient = createAuthClient({ plugins: [anonymousClient()] });
+export const authPlugins = [anonymousPlugin(authClient)];
+```
+
+## Behavior
+
+Sign in gets a "Continue as guest" button. A guest shows as Guest in the [user menu](/docs/auth/user-button), which offers Sign up in place of Settings, and the sign-up view says their work carries over. When a guest signs up or signs in, better-auth links them to that account, calls your `onLinkAccount`, and deletes the guest.
+
+Guests are users with `isAnonymous`; check it with `isGuest(user)` from `lib/auth/auth-client`. Text is in the `anonymous` namespace.

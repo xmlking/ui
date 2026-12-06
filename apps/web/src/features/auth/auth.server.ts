@@ -4,7 +4,15 @@ import { DatabaseSync } from "node:sqlite";
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
-import { emailOTP, magicLink, twoFactor, username } from "better-auth/plugins";
+import {
+  anonymous,
+  emailOTP,
+  lastLoginMethod,
+  magicLink,
+  multiSession,
+  twoFactor,
+  username,
+} from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 
 import { emails } from "./emails.server";
@@ -113,6 +121,8 @@ export const auth = betterAuth({
     emailOTP({
       sendVerificationOTP: ({ email, otp, type }, ctx) =>
         emails.otp({ email, code: otp, purpose: type, minutes: 5 }, ctx?.request),
+      // emailOtpPlugin({ changeEmail: true }) changes the email with a code.
+      changeEmail: { enabled: true },
     }),
     twoFactor({
       issuer: "xmlking/ui",
@@ -123,6 +133,13 @@ export const auth = betterAuth({
             ctx?.request,
           ),
       },
+    }),
+    // Guests: "Continue as guest", linked to the real account when they sign up or in.
+    anonymous(),
+    multiSession(),
+    lastLoginMethod({
+      // better-auth names most sign ins itself; a username one needs saying.
+      customResolveMethod: (ctx) => (ctx.path === "/sign-in/username" ? "username" : null),
     }),
     passkey({ rpID: new URL(baseURL).hostname, rpName: "xmlking/ui example", origin: baseURL }),
     // Last: lets better-auth set cookies from server functions too.

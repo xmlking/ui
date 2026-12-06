@@ -3,6 +3,7 @@ import { FingerprintIcon } from "lucide-react";
 import { Button } from "@/registry/ui-sdk/components/ui/button";
 import { Spinner } from "@/registry/ui-sdk/components/ui/spinner";
 
+import { LastUsedBadge } from "@/registry/ui-sdk/components/auth/last-used-badge";
 import type { PasskeyClient } from "@/registry/ui-sdk/components/auth/passkey/passkey-client";
 import {
   PasskeysCard,
@@ -25,7 +26,7 @@ function PasskeyButton({ client }: { client: PasskeyClient }) {
   return (
     <Button
       aria-busy={signIn.isPending || undefined}
-      className="w-full"
+      className="relative w-full"
       disabled={signIn.isPending}
       onClick={() => signIn.mutate()}
       type="button"
@@ -37,6 +38,7 @@ function PasskeyButton({ client }: { client: PasskeyClient }) {
         <FingerprintIcon aria-hidden="true" />
       )}
       {text.signIn}
+      <LastUsedBadge method="passkey" />
     </Button>
   );
 }

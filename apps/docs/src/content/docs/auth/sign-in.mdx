@@ -28,3 +28,26 @@ After signing in it goes to the URL's `redirect` param, else `redirectTo`.
 The fields are checked before anything is sent. A failed sign in shows on the form, not as a toast, and clears as soon as the user edits a field. A user whose email isn't verified goes to the verify-email view, with a button to resend the link.
 
 When a social sign in fails, better-auth comes back to sign in with `?error=`, and the card says so.
+
+## Captcha
+
+<ComponentPreview name="captcha" />
+
+For better-auth's [captcha plugin](https://www.better-auth.com/docs/plugins/captcha), pass your provider's React widget as `captcha.widget`, calling `onToken` with its token. It shows on sign in, sign up and forgot password, which the plugin guards by default, and the token goes with the request as `x-captcha-response`. A token works once, so the widget starts over after each try:
+
+```tsx
+import { Turnstile } from "@marsidev/react-turnstile";
+
+<AuthProvider
+  client={authClient}
+  captcha={{
+    widget: ({ onToken }) => (
+      <Turnstile
+        siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY}
+        onSuccess={onToken}
+        onExpire={() => onToken(null)}
+      />
+    ),
+  }}
+>
+```

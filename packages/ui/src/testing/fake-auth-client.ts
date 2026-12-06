@@ -12,6 +12,9 @@ import type {
   Passkey,
   PasskeyClient,
 } from "@/registry/ui-sdk/components/auth/passkey/passkey-client";
+import type { AnonymousClient } from "@/registry/ui-sdk/components/auth/anonymous/anonymous-client";
+import type { LastLoginMethodClient } from "@/registry/ui-sdk/components/auth/last-login-method/last-login-method-client";
+import type { MultiSessionClient } from "@/registry/ui-sdk/components/auth/multi-session/multi-session-client";
 import type { TwoFactorClient } from "@/registry/ui-sdk/components/auth/two-factor/two-factor-client";
 import type { UsernameClient } from "@/registry/ui-sdk/components/auth/username/username-client";
 
@@ -49,6 +52,9 @@ export type SentEmail = {
     | "magic-link"
     | "sign-in-otp"
     | "two-factor-otp"
+    | "verification-otp"
+    | "reset-password-otp"
+    | "change-email-otp"
     | "delete-account";
   token: string;
 };
@@ -67,12 +73,27 @@ export type FakeAuthOptions = {
   staleSession?: boolean;
   /** `deleteUser` emails a link instead, like `sendDeleteAccountVerification`. */
   deleteAccountVerification?: boolean;
+  /** Email verification sends a code, like email OTP's `overrideDefaultEmailVerification`. */
+  emailVerificationOtp?: boolean;
+  /**
+   * The captcha token the server accepts, like better-auth's captcha plugin: sign in, sign up
+   * and password reset fail without it in the `x-captcha-response` header.
+   */
+  captchaToken?: string;
+  /** The sign-in method this "device" used last, like `"github"`. */
+  lastLoginMethod?: string;
 };
+
+type WithFetchOptions = { fetchOptions?: { headers?: Record<string, string> } };
 
 /** better-auth's default `session.freshAge`. */
 const FRESH_AGE_MS = 24 * 3600 * 1000;
 
-type FakeUser = User & { username?: string | null; twoFactorEnabled?: boolean };
+type FakeUser = User & {
+  username?: string | null;
+  twoFactorEnabled?: boolean;
+  isAnonymous?: boolean;
+};
 type StoredUser = {
   user: FakeUser;
   password: string | undefined;
@@ -94,6 +115,9 @@ export function createFakeAuthClient({
   latency = 0,
   staleSession = false,
   deleteAccountVerification = false,
+  emailVerificationOtp = false,
+  captchaToken,
+  lastLoginMethod: lastMethodSeed,
 }: FakeAuthOptions = {}) {
   const users = new Map<string, StoredUser>();
   const sessions: Session[] = [];
@@ -101,6 +125,7 @@ export function createFakeAuthClient({
   let current: Session | undefined;
   // Signed in with a password, waiting for the second factor.
   let pendingTwoFactor: StoredUser | undefined;
+  let lastMethod: string | null = lastMethodSeed ?? null;
 
   const now = () => new Date();
   const id = (): string => crypto.randomUUID();
@@ -163,15 +188,45 @@ export function createFakeAuthClient({
 
   const sixDigits = () => String(Math.floor(Math.random() * 1_000_000)).padStart(6, "0");
 
+  /**
+   * A new session on this "device", signed in with `method`. A guest who signs in to a real
+   * account is linked to it and deleted, like the anonymous plugin does.
+   */
+  function begin(user: User, method: string) {
+    const guest = currentUser();
+    current = startSession(user);
+    lastMethod = method;
+    if (guest?.user.isAnonymous && guest.user.id !== user.id) deleteStoredUser(guest);
+    return current;
+  }
+
+  /** Like better-auth's captcha plugin, on the endpoints it guards by default. */
+  function captchaFails(input: WithFetchOptions) {
+    if (captchaToken === undefined) return undefined;
+    const token = input.fetchOptions?.headers?.["x-captcha-response"];
+    if (!token) return fail(400, "MISSING_RESPONSE", "Missing CAPTCHA response");
+    if (token !== captchaToken)
+      return fail(403, "VERIFICATION_FAILED", "Captcha verification failed");
+    return undefined;
+  }
+
+  function sendVerification(email: string) {
+    if (emailVerificationOtp) send(email, "verification-otp", sixDigits());
+    else send(email, "verification");
+  }
+
   /** A password sign in: a session, unless two-factor holds it back. */
-  function passwordSignIn(stored: StoredUser): AuthResult<unknown> {
+  function passwordSignIn(stored: StoredUser, method: string): AuthResult<unknown> {
     if (stored.user.twoFactorEnabled) {
       pendingTwoFactor = stored;
+      pendingMethod = method;
       return ok({ twoFactorRedirect: true, twoFactorMethods: ["totp", "otp"] });
     }
-    current = startSession(stored.user);
-    return ok({ user: stored.user, token: current.token, redirect: false });
+    const session = begin(stored.user, method);
+    return ok({ user: stored.user, token: session.token, redirect: false });
   }
+
+  let pendingMethod = "email";
 
   function verifySecondFactor(valid: (stored: StoredUser) => boolean) {
     return call(() => {
@@ -180,7 +235,7 @@ export function createFakeAuthClient({
       if (!valid(stored)) return fail(401, "INVALID_CODE", "Invalid code");
       if (pendingTwoFactor) {
         pendingTwoFactor = undefined;
-        current = startSession(stored.user);
+        begin(stored.user, pendingMethod);
       } else {
         // Signed in already: the first code turns two-factor on.
         stored.user.twoFactorEnabled = true;
@@ -189,11 +244,11 @@ export function createFakeAuthClient({
     });
   }
 
-  function signInOrSignUp(email: string) {
+  function signInOrSignUp(email: string, method: string) {
     const stored = users.get(email) ?? (addUser({ name: "", email }), users.get(email)!);
     stored.user.emailVerified = true;
-    current = startSession(stored.user);
-    return ok({ token: current.token, user: stored.user });
+    const session = begin(stored.user, method);
+    return ok({ token: session.token, user: stored.user });
   }
 
   function startSession(user: User, userAgent = navigator.userAgent, startedAt = now()) {
@@ -271,17 +326,28 @@ export function createFakeAuthClient({
         return ok(stored && current ? { user: { ...stored.user }, session: { ...current } } : null);
       }),
     signIn: {
-      email: ({ email, password }) =>
+      email: ({
+        email,
+        password,
+        ...input
+      }: WithFetchOptions & {
+        email: string;
+        password: string;
+        rememberMe?: boolean;
+        callbackURL?: string;
+      }) =>
         call(() => {
+          const refused = captchaFails(input);
+          if (refused) return refused;
           const stored = users.get(email);
           if (!stored || stored.password !== password) {
             return fail(401, "INVALID_EMAIL_OR_PASSWORD", "Invalid email or password");
           }
           if (requireEmailVerification && !stored.user.emailVerified) {
-            send(email, "verification");
+            sendVerification(email);
             return fail(403, "EMAIL_NOT_VERIFIED", "Email not verified");
           }
-          return passwordSignIn(stored);
+          return passwordSignIn(stored, "email");
         }),
       username: ({ username, password }) =>
         call(() => {
@@ -291,7 +357,7 @@ export function createFakeAuthClient({
           if (!stored || stored.password !== password) {
             return fail(401, "INVALID_USERNAME_OR_PASSWORD", "Invalid username or password");
           }
-          return passwordSignIn(stored);
+          return passwordSignIn(stored, "username");
         }),
       magicLink: ({ email }) =>
         call(() => {
@@ -303,14 +369,14 @@ export function createFakeAuthClient({
           const sent = outbox.findLast((mail) => mail.to === email && mail.kind === "sign-in-otp");
           if (!sent || sent.token !== otp) return fail(400, "INVALID_OTP", "Invalid OTP");
           outbox.splice(outbox.indexOf(sent), 1);
-          return signInOrSignUp(email);
+          return signInOrSignUp(email, "email-otp");
         }),
       passkey: () =>
         call(() => {
           const stored = [...users.values()].find(({ passkeys }) => passkeys.length > 0);
           if (!stored) return fail(400, "PASSKEY_NOT_FOUND", "Passkey not found");
-          current = startSession(stored.user);
-          return ok({ session: current, user: stored.user });
+          const session = begin(stored.user, "passkey");
+          return ok({ session, user: stored.user });
         }),
       social: ({ provider }) =>
         call(() => {
@@ -324,8 +390,18 @@ export function createFakeAuthClient({
               email: `${provider}@example.com`,
               providers: [provider],
             });
-          current = startSession(user);
-          return ok({ redirect: false, token: current.token });
+          const session = begin(user, provider);
+          return ok({ redirect: false, token: session.token });
+        }),
+      anonymous: () =>
+        call(() => {
+          if (currentUser()?.user.isAnonymous) {
+            return fail(400, "ANONYMOUS_USERS_CANNOT_SIGN_IN_AGAIN_ANONYMOUSLY", "Already a guest");
+          }
+          const user = addUser({ name: "Anonymous", email: `temp-${id()}@guest.example` });
+          (user as FakeUser).isAnonymous = true;
+          const session = begin(user, "anonymous");
+          return ok({ token: session.token, user });
         }),
     },
     signUp: {
@@ -335,8 +411,9 @@ export function createFakeAuthClient({
         password,
         username,
         callbackURL: _callbackURL,
+        fetchOptions,
         ...extra
-      }: {
+      }: WithFetchOptions & {
         name: string;
         email: string;
         password: string;
@@ -345,6 +422,8 @@ export function createFakeAuthClient({
         [field: string]: unknown;
       }) =>
         call(() => {
+          const refused = captchaFails({ fetchOptions });
+          if (refused) return refused;
           if (username && isUsernameTaken(username)) {
             return fail(422, "USERNAME_IS_ALREADY_TAKEN", "Username is already taken");
           }
@@ -356,11 +435,11 @@ export function createFakeAuthClient({
           // Like the server's `user.additionalFields`.
           Object.assign(user, extra);
           if (requireEmailVerification) {
-            send(email, "verification");
+            sendVerification(email);
             return ok({ user, token: null as string | null });
           }
-          current = startSession(user);
-          return ok({ user, token: current.token });
+          const session = begin(user, "email");
+          return ok({ user, token: session.token });
         }),
     },
     signOut: () =>
@@ -369,8 +448,13 @@ export function createFakeAuthClient({
         current = undefined;
         return ok({ success: true });
       }),
-    requestPasswordReset: ({ email }) =>
+    requestPasswordReset: ({
+      email,
+      ...input
+    }: WithFetchOptions & { email: string; redirectTo?: string }) =>
       call(() => {
+        const refused = captchaFails(input);
+        if (refused) return refused;
         // Like better-auth: the same answer whether or not the account exists.
         if (users.has(email)) send(email, "reset-password");
         return ok({ status: true });
@@ -479,10 +563,91 @@ export function createFakeAuthClient({
     isUsernameAvailable: ({ username }) =>
       call(() => ok({ available: !isUsernameTaken(username) })),
     emailOtp: {
-      sendVerificationOtp: ({ email }) =>
+      sendVerificationOtp: ({ email, type }) =>
         call(() => {
-          send(email, "sign-in-otp", sixDigits());
+          const kinds = {
+            "sign-in": "sign-in-otp",
+            "email-verification": "verification-otp",
+            "forget-password": "reset-password-otp",
+            "change-email": "change-email-otp",
+          } as const;
+          send(email, kinds[type], sixDigits());
           return ok({ success: true });
+        }),
+      verifyEmail: ({ email, otp }) =>
+        call(() => {
+          if (!takeCode(email, "verification-otp", otp)) {
+            return fail(400, "INVALID_OTP", "Invalid OTP");
+          }
+          const stored = users.get(email);
+          if (!stored) return fail(400, "USER_NOT_FOUND", "User not found");
+          stored.user.emailVerified = true;
+          return ok({ status: true, token: null, user: stored.user });
+        }),
+      requestPasswordReset: ({ email }) =>
+        call(() => {
+          if (users.has(email)) send(email, "reset-password-otp", sixDigits());
+          return ok({ success: true });
+        }),
+      resetPassword: ({ email, otp, password }) =>
+        call(() => {
+          if (password.length < 8) return fail(400, "PASSWORD_TOO_SHORT", "Password too short");
+          const stored = users.get(email);
+          if (!stored || !takeCode(email, "reset-password-otp", otp)) {
+            return fail(400, "INVALID_OTP", "Invalid OTP");
+          }
+          stored.password = password;
+          return ok({ success: true });
+        }),
+      requestEmailChange: ({ newEmail }) =>
+        signedIn(() => {
+          // Like better-auth: no code for a taken address, and the same answer.
+          if (!users.has(newEmail)) send(newEmail, "change-email-otp", sixDigits());
+          return ok({ success: true });
+        }),
+      changeEmail: ({ newEmail, otp }) =>
+        signedIn((stored) => {
+          if (!takeCode(newEmail, "change-email-otp", otp)) {
+            return fail(400, "INVALID_OTP", "Invalid OTP");
+          }
+          users.delete(stored.user.email);
+          stored.user.email = newEmail;
+          stored.user.emailVerified = true;
+          users.set(newEmail, stored);
+          return ok({ success: true });
+        }),
+    },
+    getLastUsedLoginMethod: () => lastMethod,
+    multiSession: {
+      listDeviceSessions: () =>
+        signedIn(() => {
+          const seen = new Set<string>();
+          const accounts = sessions
+            .filter((session) => session.userAgent === navigator.userAgent)
+            .toReversed()
+            .filter((session) => !seen.has(session.userId) && seen.add(session.userId))
+            .flatMap((session) => {
+              const stored = [...users.values()].find(({ user }) => user.id === session.userId);
+              return stored ? [{ session: { ...session }, user: { ...stored.user } }] : [];
+            });
+          return ok(accounts);
+        }),
+      setActive: ({ sessionToken }) =>
+        call(() => {
+          const session = sessions.find((s) => s.token === sessionToken);
+          if (!session) return fail(401, "INVALID_SESSION_TOKEN", "Invalid session token");
+          current = session;
+          return ok({ status: true });
+        }),
+      revoke: ({ sessionToken }) =>
+        call(() => {
+          const index = sessions.findIndex((s) => s.token === sessionToken);
+          if (index < 0) return fail(401, "INVALID_SESSION_TOKEN", "Invalid session token");
+          sessions.splice(index, 1);
+          if (current?.token === sessionToken) {
+            current = sessions.find((s) => s.userAgent === navigator.userAgent);
+          }
+          return ok({ status: true });
         }),
     },
     passkey: {
@@ -494,6 +659,13 @@ export function createFakeAuthClient({
         }),
       listUserPasskeys: () =>
         signedIn(({ passkeys }) => ok(passkeys.map((registered) => ({ ...registered })))),
+      updatePasskey: ({ id: passkeyId, name }) =>
+        signedIn((stored) => {
+          const found = stored.passkeys.find((registered) => registered.id === passkeyId);
+          if (!found) return fail(404, "PASSKEY_NOT_FOUND", "Passkey not found");
+          found.name = name;
+          return ok({ passkey: { ...found } });
+        }),
       deletePasskey: ({ id: passkeyId }) =>
         signedIn((stored) => {
           stored.passkeys = stored.passkeys.filter((registered) => registered.id !== passkeyId);
@@ -549,11 +721,22 @@ export function createFakeAuthClient({
         }),
     },
   } satisfies AuthClient &
+    AnonymousClient &
+    LastLoginMethodClient &
+    MultiSessionClient &
     MagicLinkClient &
     EmailOTPClient &
     UsernameClient &
     PasskeyClient &
     TwoFactorClient;
+
+  /** Uses up the latest `kind` code mailed to `email`, if it's `otp`. */
+  function takeCode(email: string, kind: SentEmail["kind"], otp: string) {
+    const sent = outbox.findLast((mail) => mail.to === email && mail.kind === kind);
+    if (!sent || sent.token !== otp) return false;
+    outbox.splice(outbox.indexOf(sent), 1);
+    return true;
+  }
 
   function isUsernameTaken(username: string) {
     return [...users.values()].some(
@@ -600,7 +783,7 @@ export function createFakeAuthClient({
       const sent = outbox.find((mail) => mail.token === token && mail.kind === "magic-link");
       if (sent) {
         outbox.splice(outbox.indexOf(sent), 1);
-        signInOrSignUp(sent.to);
+        signInOrSignUp(sent.to, "magic-link");
       }
       return Boolean(sent);
     },

@@ -3,6 +3,7 @@ import { Link, type LinkProps } from "@tanstack/react-router";
 import { Badge } from "@xmlking/ui/components/ui/badge";
 import { buttonVariants } from "@xmlking/ui/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@xmlking/ui/components/ui/card";
+import { isGuest } from "@xmlking/ui/lib/auth/auth-client";
 import { useSession } from "@xmlking/ui/lib/auth/queries";
 import {
   FingerprintIcon,
@@ -129,7 +130,16 @@ function SessionPanel() {
     <div className="flex flex-wrap items-center gap-3 rounded-xl border p-4">
       <div className="grid flex-1 gap-1 text-sm">
         <span>
-          Signed in as <span className="font-medium">{user.name}</span> ({user.email})
+          {isGuest(user) ? (
+            <>
+              Signed in as a <span className="font-medium">guest</span>. Sign up from the menu to
+              keep this account.
+            </>
+          ) : (
+            <>
+              Signed in as <span className="font-medium">{user.name}</span> ({user.email})
+            </>
+          )}
         </span>
         <span className="flex flex-wrap gap-1.5">
           <Badge variant={user.emailVerified ? "secondary" : "outline"}>

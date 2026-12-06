@@ -23,16 +23,18 @@ import { RouterLink } from "@/registry/ui-sdk/components/auth/auth-card";
 import { useSignOut } from "@/registry/ui-sdk/components/auth/sign-out";
 import { ThemeMenu } from "@/registry/ui-sdk/components/auth/theme-menu";
 import { UserAvatar } from "@/registry/ui-sdk/components/auth/user-avatar";
-import type { User } from "@/registry/ui-sdk/lib/auth/auth-client";
+import { isGuest, type User } from "@/registry/ui-sdk/lib/auth/auth-client";
 import { useAuth, useLocalization } from "@/registry/ui-sdk/lib/auth/auth-provider";
 import { useAuthPaths } from "@/registry/ui-sdk/lib/auth/paths";
 import { useSession } from "@/registry/ui-sdk/lib/auth/queries";
 
 function UserSummary({ user }: { user: User }) {
+  const { user: text } = useLocalization();
+  const guest = isGuest(user);
   return (
     <span className="grid min-w-0 flex-1 text-start text-sm leading-tight">
-      <span className="truncate font-medium text-foreground">{user.name}</span>
-      <span className="truncate text-xs text-muted-foreground">{user.email}</span>
+      <span className="truncate font-medium text-foreground">{guest ? text.guest : user.name}</span>
+      {!guest && <span className="truncate text-xs text-muted-foreground">{user.email}</span>}
     </span>
   );
 }
@@ -40,7 +42,8 @@ function UserSummary({ user }: { user: User }) {
 /**
  * The account menu: the signed-in user with Settings and Sign out, or Sign in and Sign up,
  * plus a Theme submenu with `<AuthProvider theme>`.
- * `children` are extra menu items, like `<DropdownMenuItem>`s, placed after Settings.
+ * `children` are extra menu items, like `<DropdownMenuItem>`s, placed after Settings and the
+ * plugins' items. A guest, from better-auth's anonymous plugin, is offered Sign up instead.
  */
 export function UserButton({
   size = "default",
@@ -54,17 +57,28 @@ export function UserButton({
   className?: string;
   children?: React.ReactNode;
 }) {
-  const { emailAndPassword } = useAuth();
+  const { emailAndPassword, plugins } = useAuth();
   const { user: text } = useLocalization();
   const paths = useAuthPaths();
   const session = useSession();
   const signOut = useSignOut();
   const user = session.data?.user;
+  const pluginItems = plugins.flatMap((plugin) =>
+    (plugin.userMenuItems ?? []).map((Item, index) => <Item key={`${plugin.id}:${index}`} />),
+  );
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={size === "icon" ? (user?.name ?? text.account) : undefined}
+        aria-label={
+          size === "icon"
+            ? user
+              ? isGuest(user)
+                ? text.guest
+                : user.name
+              : text.account
+            : undefined
+        }
         className={cn(
           size === "icon"
             ? "rounded-full outline-offset-2"
@@ -97,10 +111,22 @@ export function UserButton({
               </DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem render={<RouterLink href={paths.settings} />}>
-              <SettingsIcon aria-hidden="true" />
-              {text.settings}
-            </DropdownMenuItem>
+            {isGuest(user) ? (
+              // A guest keeps their work by signing up; better-auth links it to the new account.
+              <DropdownMenuItem render={<RouterLink href={paths.signUp} />}>
+                <UserPlusIcon aria-hidden="true" />
+                <span className="grid">
+                  {text.signUp}
+                  <span className="text-xs text-muted-foreground">{text.guestHint}</span>
+                </span>
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem render={<RouterLink href={paths.settings} />}>
+                <SettingsIcon aria-hidden="true" />
+                {text.settings}
+              </DropdownMenuItem>
+            )}
+            {pluginItems}
             <ThemeMenu />
             {children}
             <DropdownMenuSeparator />

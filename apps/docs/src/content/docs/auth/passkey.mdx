@@ -30,3 +30,5 @@ export const authPlugins = [passkeyPlugin(authClient)];
 - **Settings, Security** gets a Passkeys card: each passkey with the date it was added, a button to add one, named after the browser, like "Chrome on macOS", and a button to remove each.
 
 Text is in the `passkey` namespace.
+
+Each passkey in the card can be renamed in place, with `updatePasskey`; Escape cancels.

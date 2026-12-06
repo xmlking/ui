@@ -1,13 +1,19 @@
 import { passkeyClient } from "@better-auth/passkey/client";
 import {
+  anonymousClient,
   emailOTPClient,
+  lastLoginMethodClient,
   magicLinkClient,
+  multiSessionClient,
   twoFactorClient,
   usernameClient,
 } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 import { expect, test } from "vite-plus/test";
 
+import type { AnonymousClient } from "@/registry/ui-sdk/components/auth/anonymous/anonymous-client";
+import type { LastLoginMethodClient } from "@/registry/ui-sdk/components/auth/last-login-method/last-login-method-client";
+import type { MultiSessionClient } from "@/registry/ui-sdk/components/auth/multi-session/multi-session-client";
 import type { EmailOTPClient } from "@/registry/ui-sdk/components/auth/email-otp/email-otp-client";
 import type { MagicLinkClient } from "@/registry/ui-sdk/components/auth/magic-link/magic-link-client";
 import type { PasskeyClient } from "@/registry/ui-sdk/components/auth/passkey/passkey-client";
@@ -23,11 +29,35 @@ test("real clients with each client plugin satisfy the plugin contracts", () => 
   const username: UsernameClient = createAuthClient({ baseURL, plugins: [usernameClient()] });
   const passkey: PasskeyClient = createAuthClient({ baseURL, plugins: [passkeyClient()] });
   const twoFactor: TwoFactorClient = createAuthClient({ baseURL, plugins: [twoFactorClient()] });
-  expect([magicLink, emailOtp, username, passkey, twoFactor]).toHaveLength(5);
+  const anonymous: AnonymousClient = createAuthClient({ baseURL, plugins: [anonymousClient()] });
+  const lastLoginMethod: LastLoginMethodClient = createAuthClient({
+    baseURL,
+    plugins: [lastLoginMethodClient()],
+  });
+  const multiSession: MultiSessionClient = createAuthClient({
+    baseURL,
+    plugins: [multiSessionClient()],
+  });
+  expect([
+    magicLink,
+    emailOtp,
+    username,
+    passkey,
+    twoFactor,
+    anonymous,
+    lastLoginMethod,
+    multiSession,
+  ]).toHaveLength(8);
 });
 
 test("the fake implements every plugin", () => {
-  const fake: MagicLinkClient & EmailOTPClient & UsernameClient & PasskeyClient & TwoFactorClient =
-    createFakeAuthClient();
+  const fake: MagicLinkClient &
+    EmailOTPClient &
+    UsernameClient &
+    PasskeyClient &
+    TwoFactorClient &
+    AnonymousClient &
+    LastLoginMethodClient &
+    MultiSessionClient = createFakeAuthClient();
   expect(typeof fake.twoFactor.verifyTotp).toBe("function");
 });

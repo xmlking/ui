@@ -1,4 +1,3 @@
-import { createFormHook } from "@tanstack/react-form";
 import { KeyRoundIcon } from "lucide-react";
 import * as React from "react";
 
@@ -10,16 +9,25 @@ import {
 } from "@/registry/ui-sdk/components/auth/auth-card";
 import {
   fieldErrors,
-  FormError,
   useAuthValidators,
   useSubmitError,
 } from "@/registry/ui-sdk/components/auth/auth-form";
 import type { EmailOTPClient } from "@/registry/ui-sdk/components/auth/email-otp/email-otp-client";
-import { fieldContext, formContext } from "@/registry/ui-sdk/components/form/context";
-import { FormWrapper } from "@/registry/ui-sdk/components/form/form-wrapper";
-import { OTPField } from "@/registry/ui-sdk/components/form/otp-field";
-import { SubmitButton } from "@/registry/ui-sdk/components/form/submit-button";
-import { TextField } from "@/registry/ui-sdk/components/form/text-field";
+import {
+  ChangeEmailOtpCard,
+  ForgotPasswordOtp,
+  VerifyEmailOtp,
+} from "@/registry/ui-sdk/components/auth/email-otp/email-otp-flows";
+import {
+  CODE_LENGTH,
+  CodeInput,
+  emailOtpText,
+  OTP_ERRORS,
+  RESEND_SECONDS,
+  submitWhenComplete,
+  useCodeCheck,
+  useOtpForm,
+} from "@/registry/ui-sdk/components/auth/email-otp/otp-form";
 import { useAuth, useLocalization } from "@/registry/ui-sdk/lib/auth/auth-provider";
 import { format } from "@/registry/ui-sdk/lib/auth/localization";
 import { useAuthPaths, useFinishSignIn } from "@/registry/ui-sdk/lib/auth/paths";
@@ -28,37 +36,16 @@ import { useAuthMutation } from "@/registry/ui-sdk/lib/auth/queries";
 import { useCooldown } from "@/registry/ui-sdk/lib/auth/use-cooldown";
 
 const VIEW = "email-otp";
-const RESEND_SECONDS = 60;
-const CODE_LENGTH = 6;
-
-export const emailOtpText = {
-  button: "Email me a code",
-  title: "Sign in with a code",
-  description: "We'll email you a one-time code. No password needed.",
-  submit: "Send code",
-  codeTitle: "Enter your code",
-  codeSent: "We sent a {length}-digit code to {email}.",
-  code: "Code",
-  codeRequired: "Enter the {length}-digit code.",
-  verify: "Sign in",
-  resend: "Send a new code",
-  resendIn: "Send a new code in {seconds}s",
-  otherEmail: "Use another email",
-  usePassword: "Sign in with a password",
-};
-
-const { useAppForm: useOtpForm } = createFormHook({
-  fieldContext,
-  formContext,
-  fieldComponents: { OTPField, TextField },
-  formComponents: { FormError, FormWrapper, SubmitButton },
-});
 
 function EmailOtpButton() {
   const text = useLocalization("emailOtp", emailOtpText);
   const paths = useAuthPaths();
   return (
-    <AuthMethodLink href={paths.link(paths.view(VIEW))} icon={<KeyRoundIcon aria-hidden="true" />}>
+    <AuthMethodLink
+      href={paths.link(paths.view(VIEW))}
+      method="email-otp"
+      icon={<KeyRoundIcon aria-hidden="true" />}
+    >
       {text.button}
     </AuthMethodLink>
   );
@@ -75,11 +62,8 @@ function CodeStep({
 }) {
   const text = useLocalization("emailOtp", emailOtpText);
   const finishSignIn = useFinishSignIn();
-  const submitError = useSubmitError({
-    INVALID_OTP: "otp",
-    OTP_EXPIRED: "otp",
-    TOO_MANY_ATTEMPTS: "otp",
-  });
+  const submitError = useSubmitError(OTP_ERRORS);
+  const codeCheck = useCodeCheck();
   const cooldown = useCooldown(RESEND_SECONDS, true);
 
   const verify = useAuthMutation((_client, otp: string) => client.signIn.emailOtp({ email, otp }), {
@@ -94,13 +78,7 @@ function CodeStep({
   const form = useOtpForm({
     defaultValues: { otp: "" },
     validators: {
-      onSubmit: ({ value }) =>
-        fieldErrors({
-          otp:
-            value.otp.length === CODE_LENGTH
-              ? undefined
-              : format(text.codeRequired, { length: CODE_LENGTH }),
-        }),
+      onSubmit: ({ value }) => fieldErrors({ otp: codeCheck(value.otp) }),
       onSubmitAsync: async ({ value }) => {
         try {
           await verify.mutateAsync(value.otp);
@@ -116,23 +94,8 @@ function CodeStep({
     <>
       <form.AppForm>
         <form.FormWrapper>
-          <form.AppField
-            listeners={{
-              // A full code submits itself.
-              onChange: ({ value }) => {
-                if (value.length === CODE_LENGTH) void form.handleSubmit();
-              },
-            }}
-            name="otp"
-          >
-            {(field) => (
-              <field.OTPField
-                autoComplete="one-time-code"
-                classNames={{ label: "sr-only" }}
-                label={text.code}
-                maxLength={CODE_LENGTH}
-              />
-            )}
+          <form.AppField listeners={submitWhenComplete(() => void form.handleSubmit())} name="otp">
+            {() => <CodeInput />}
           </form.AppField>
           <form.FormError />
           <form.SubmitButton className="w-full">{text.verify}</form.SubmitButton>
@@ -230,16 +193,52 @@ function EmailOtpView({ client, className }: { client: EmailOTPClient; className
   );
 }
 
+export type EmailOtpOptions = {
+  /** Verify the email with a code, for the server's `overrideDefaultEmailVerification`. */
+  verifyEmail?: boolean;
+  /** Reset a forgotten password with a code instead of a link. */
+  forgotPassword?: boolean;
+  /** Change the email with a code sent to the new address, for the server's `changeEmail`. */
+  changeEmail?: boolean;
+};
+
 /**
- * Passwordless sign in by emailed code: a button under the sign-in form and an `email-otp`
- * view that asks for the email, then the code. Pass the client created with `emailOTPClient()`.
+ * Codes instead of links: passwordless sign in with a button under the sign-in form and an
+ * `email-otp` view, and with `options`, email verification, password reset and email change
+ * too. Pass the client created with `emailOTPClient()`.
  */
-export function emailOtpPlugin(client: EmailOTPClient) {
+export function emailOtpPlugin(
+  client: EmailOTPClient,
+  { verifyEmail = false, forgotPassword = false, changeEmail = false }: EmailOtpOptions = {},
+) {
+  type View = React.ComponentType<{ className?: string }>;
+  const views: Record<string, View> = {
+    [VIEW]: ({ className }) => <EmailOtpView className={className} client={client} />,
+  };
+  if (verifyEmail) {
+    views["verify-email"] = ({ className }) => (
+      <VerifyEmailOtp className={className} client={client} />
+    );
+  }
+  if (forgotPassword) {
+    views["forgot-password"] = ({ className }) => (
+      <ForgotPasswordOtp className={className} client={client} />
+    );
+  }
   return defineAuthPlugin({
     id: "email-otp",
     signInMethods: [EmailOtpButton],
-    views: {
-      [VIEW]: ({ className }) => <EmailOtpView className={className} client={client} />,
-    },
+    views,
+    settings: changeEmail
+      ? [
+          {
+            tab: "account" as const,
+            replaces: "email" as const,
+            component: () => <ChangeEmailOtpCard client={client} />,
+          },
+        ]
+      : [],
   });
 }
+
+export { emailOtpText };

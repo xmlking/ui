@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 
+import { Alert, AlertTitle } from "@/registry/ui-sdk/components/ui/alert";
 import { FieldSeparator } from "@/registry/ui-sdk/components/ui/field";
 
 import {
@@ -13,10 +14,15 @@ import {
   useAuthValidators,
   useSubmitError,
 } from "@/registry/ui-sdk/components/auth/auth-form";
+import { useCaptcha } from "@/registry/ui-sdk/components/auth/captcha";
 import { ProviderButtons } from "@/registry/ui-sdk/components/auth/provider-buttons";
 import { rememberEmailToVerify } from "@/registry/ui-sdk/components/auth/verify-email";
 import { useAuth, useLocalization } from "@/registry/ui-sdk/lib/auth/auth-provider";
-import type { AuthResult } from "@/registry/ui-sdk/lib/auth/auth-client";
+import {
+  type AuthFetchOptions,
+  type AuthResult,
+  isGuest,
+} from "@/registry/ui-sdk/lib/auth/auth-client";
 import {
   type AuthField,
   type AuthFieldValue,
@@ -24,7 +30,7 @@ import {
   fromFieldValue,
 } from "@/registry/ui-sdk/lib/auth/fields";
 import { absoluteURL, useAuthPaths, useRedirectTo } from "@/registry/ui-sdk/lib/auth/paths";
-import { useAuthMutation } from "@/registry/ui-sdk/lib/auth/queries";
+import { useAuthMutation, useSession } from "@/registry/ui-sdk/lib/auth/queries";
 
 /**
  * A field added to sign up, like a username or one of the server's `additionalFields`: text
@@ -37,7 +43,9 @@ export type SignUpInput = {
   email: string;
   password: string;
   callbackURL: string;
-  [field: string]: AuthFieldValue;
+  /** Carries the captcha token, when there is one. */
+  fetchOptions?: AuthFetchOptions;
+  [field: string]: AuthFieldValue | AuthFetchOptions;
 };
 
 type SignUpValues = Record<string, AuthFieldValue>;
@@ -69,6 +77,8 @@ export function SignUp({
       extras.flatMap((field) => (field.errorCodes ?? []).map((code) => [code, field.name])),
     ),
   );
+  const captcha = useCaptcha(() => form.setErrorMap({ onSubmit: undefined }));
+  const guest = isGuest(useSession().data?.user);
   const asText = (value: AuthFieldValue) => (typeof value === "string" ? value : "");
 
   const signUp = useAuthMutation(
@@ -82,6 +92,7 @@ export function SignUp({
         password: asText(value.password),
         // Where the verification link lands once it's opened.
         callbackURL: absoluteURL(paths.callbackTo(redirectTo)),
+        fetchOptions: captcha.fetchOptions(),
       };
       return custom ? custom(input) : client.signUp.email(input);
     },
@@ -114,11 +125,12 @@ export function SignUp({
             extras.map((field) => [field.name, checkField(field, value[field.name])]),
           ),
           password: check.newPassword(asText(value.password)),
-        }),
+        }) ?? captcha.check(),
       onSubmitAsync: async ({ value }) => {
         try {
           await signUp.mutateAsync(value);
         } catch (error) {
+          captcha.reset();
           return submitError(error);
         }
         return undefined;
@@ -137,6 +149,11 @@ export function SignUp({
       }
       title={text.title}
     >
+      {guest && (
+        <Alert>
+          <AlertTitle>{text.guestNotice}</AlertTitle>
+        </Alert>
+      )}
       <ProviderButtons />
       {socialProviders.length > 0 && (
         <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
@@ -180,6 +197,7 @@ export function SignUp({
             {(field) => <field.PasswordField autoComplete="new-password" label={common.password} />}
           </form.AppField>
           <form.PasswordStrength name="password" />
+          {captcha.widget}
           <form.FormError />
           <form.SubmitButton className="w-full">{text.submit}</form.SubmitButton>
         </form.FormWrapper>

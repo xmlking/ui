@@ -43,7 +43,11 @@ function MagicLinkButton() {
   const text = useLocalization("magicLink", magicLinkText);
   const paths = useAuthPaths();
   return (
-    <AuthMethodLink href={paths.link(paths.view(VIEW))} icon={<MailIcon aria-hidden="true" />}>
+    <AuthMethodLink
+      href={paths.link(paths.view(VIEW))}
+      method="magic-link"
+      icon={<MailIcon aria-hidden="true" />}
+    >
       {text.button}
     </AuthMethodLink>
   );

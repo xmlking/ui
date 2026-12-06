@@ -11,11 +11,13 @@ import {
   useAuthValidators,
   useSubmitError,
 } from "@/registry/ui-sdk/components/auth/auth-form";
+import { useCaptcha } from "@/registry/ui-sdk/components/auth/captcha";
+import { LastUsedBadge } from "@/registry/ui-sdk/components/auth/last-used-badge";
 import { ProviderButtons } from "@/registry/ui-sdk/components/auth/provider-buttons";
 import { rememberEmailToVerify } from "@/registry/ui-sdk/components/auth/verify-email";
 import { useAuth, useLocalization } from "@/registry/ui-sdk/lib/auth/auth-provider";
 import { isAuthError } from "@/registry/ui-sdk/lib/auth/errors";
-import type { AuthResult } from "@/registry/ui-sdk/lib/auth/auth-client";
+import type { AuthFetchOptions, AuthResult } from "@/registry/ui-sdk/lib/auth/auth-client";
 import { useAuthPaths, useFinishSignIn, useSearchParam } from "@/registry/ui-sdk/lib/auth/paths";
 import { useAuthMutation } from "@/registry/ui-sdk/lib/auth/queries";
 
@@ -26,10 +28,14 @@ export type SignInIdentifier = {
   autoComplete?: string;
   placeholder?: string;
   validate: (value: string) => string | undefined;
+  /** Its name for the "Last used" badge, like better-auth's `"email"`, or several. */
+  method?: string | readonly string[];
   signIn: (input: {
     identifier: string;
     password: string;
     rememberMe?: boolean;
+    /** Carries the captcha token, when there is one. */
+    fetchOptions?: AuthFetchOptions;
   }) => Promise<AuthResult<unknown>>;
 };
 
@@ -48,6 +54,7 @@ export function SignIn({
   const finishSignIn = useFinishSignIn();
   const check = useAuthValidators();
   const submitError = useSubmitError({ INVALID_EMAIL: "identifier" });
+  const captcha = useCaptcha(() => form.setErrorMap({ onSubmit: undefined }));
   const identifier: SignInIdentifier = custom ?? {
     label: common.email,
     type: "email",
@@ -65,6 +72,7 @@ export function SignIn({
         identifier: value.identifier.trim(),
         password: value.password,
         rememberMe: emailAndPassword.rememberMe ? value.rememberMe : undefined,
+        fetchOptions: captcha.fetchOptions(),
       }),
     { toastErrors: false, onSuccess: (data) => finishSignIn(data) },
   );
@@ -76,11 +84,12 @@ export function SignIn({
         fieldErrors({
           identifier: identifier.validate(value.identifier),
           password: check.password(value.password),
-        }),
+        }) ?? captcha.check(),
       onSubmitAsync: async ({ value }) => {
         try {
           await signIn.mutateAsync(value);
         } catch (error) {
+          captcha.reset();
           if (!isAuthError(error, "EMAIL_NOT_VERIFIED")) return submitError(error);
           // Only an email can be resent to; a username sign in leaves the view to ask.
           if (value.identifier.includes("@")) rememberEmailToVerify(value.identifier.trim());
@@ -158,8 +167,12 @@ export function SignIn({
                 )}
               </div>
             )}
+            {captcha.widget}
             <form.FormError />
-            <form.SubmitButton className="w-full">{text.submit}</form.SubmitButton>
+            <form.SubmitButton className="relative w-full">
+              {text.submit}
+              <LastUsedBadge method={identifier.method ?? "email"} />
+            </form.SubmitButton>
           </form.FormWrapper>
         </form.AppForm>
       )}

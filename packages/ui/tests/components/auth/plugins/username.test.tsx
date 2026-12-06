@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { page } from "vite-plus/test/browser/context";
 
 import { usernamePlugin } from "@/registry/ui-sdk/components/auth/username/username";
 import { createFakeAuthClient } from "@/registry/ui-sdk/testing/fake-auth-client";
@@ -74,5 +75,36 @@ describe("usernamePlugin", () => {
         screen.getByText("Use 4 to 30 letters, numbers, underscores or dots.", { exact: true }),
       )
       .toBeVisible();
+  });
+
+  it("changes the username on the Account tab, checking it as it's typed", async () => {
+    const fake = createFakeAuthClient({
+      users: [
+        { ...ada, username: "ada" },
+        { name: "Grace", email: "grace@example.com", password: "compiler-1952", username: "grace" },
+      ],
+      signedInAs: ada.email,
+    });
+    const { screen } = await renderWithAuth(null, {
+      path: "/settings/account",
+      fake,
+      plugins: [usernamePlugin(fake)],
+    });
+    const username = screen.getByRole("textbox", { name: "Username" });
+    await expect.element(username).toHaveValue("ada");
+
+    await username.fill("grace");
+    await expect.element(screen.getByText("That username is taken. Try another.")).toBeVisible();
+
+    await username.fill("countess");
+    await expect
+      .element(screen.getByText("That username is taken. Try another."))
+      .not.toBeInTheDocument();
+    await screen.getByRole("heading", { name: "Username" }).click();
+    await page.getByRole("button", { name: "Save" }).nth(1).click();
+    await expect.element(page.getByText("Username saved.")).toBeVisible();
+    expect(
+      ((await fake.getSession()).data?.user as { username?: string } | undefined)?.username,
+    ).toBe("countess");
   });
 });

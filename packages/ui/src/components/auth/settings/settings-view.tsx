@@ -18,32 +18,29 @@ import { UpdateNameCard } from "@/registry/ui-sdk/components/auth/settings/updat
 import type { User } from "@/registry/ui-sdk/lib/auth/auth-client";
 import { useAuth, useLocalization } from "@/registry/ui-sdk/lib/auth/auth-provider";
 import { settingsTabs, useAuthPaths } from "@/registry/ui-sdk/lib/auth/paths";
-import type { SettingsTab } from "@/registry/ui-sdk/lib/auth/plugin";
+import type { BuiltInSettingsCard, SettingsTab } from "@/registry/ui-sdk/lib/auth/plugin";
 import { useSession } from "@/registry/ui-sdk/lib/auth/queries";
 
 const isSettingsTab = (tab: string): tab is SettingsTab =>
   (settingsTabs as readonly string[]).includes(tab);
 
-function BuiltInCards({ tab, user }: { tab: SettingsTab; user: User }) {
-  if (tab === "account") {
-    return (
-      <>
-        <ChangeAvatarCard user={user} />
-        <UpdateNameCard user={user} />
-        <ChangeEmailCard user={user} />
-        <ProfileCard user={user} />
-        <AppearanceCard />
-      </>
-    );
-  }
-  return (
-    <>
-      <ChangePasswordCard user={user} />
-      <SessionsCard />
-      <LinkedAccountsCard />
-    </>
-  );
-}
+const builtInCards: Record<
+  SettingsTab,
+  { id: BuiltInSettingsCard; Card: React.ComponentType<{ user: User }> }[]
+> = {
+  account: [
+    { id: "avatar", Card: ChangeAvatarCard },
+    { id: "name", Card: UpdateNameCard },
+    { id: "email", Card: ChangeEmailCard },
+    { id: "profile", Card: ProfileCard },
+    { id: "appearance", Card: AppearanceCard },
+  ],
+  security: [
+    { id: "password", Card: ChangePasswordCard },
+    { id: "sessions", Card: SessionsCard },
+    { id: "accounts", Card: LinkedAccountsCard },
+  ],
+};
 
 /**
  * The account settings, one tab per route: `createFileRoute("/settings/$tab")` with
@@ -67,11 +64,25 @@ export function SettingsView({ tab, className }: { tab: string; className?: stri
     return <RouterRedirect href={`${paths.signIn}?${new URLSearchParams({ redirect })}`} />;
   }
 
-  const pluginCards: React.ReactNode[] = plugins.flatMap((plugin) =>
+  const entries = plugins.flatMap((plugin) =>
     (plugin.settings ?? [])
       .filter((card) => card.tab === tab)
-      .map(({ component: Card }, index) => <Card key={`${plugin.id}:${index}`} />),
+      .map((card, index) => ({ ...card, key: `${plugin.id}:${index}` })),
   );
+  // A plugin's card takes the place of the built-in card it replaces; the rest go after.
+  const cards: React.ReactNode[] = [
+    ...builtInCards[tab].map(({ id, Card }) => {
+      const replacement = entries.find((entry) => entry.replaces === id);
+      return replacement ? (
+        <replacement.component key={replacement.key} />
+      ) : (
+        <Card key={id} user={user} />
+      );
+    }),
+    ...entries
+      .filter((entry) => !entry.replaces)
+      .map(({ component: Card, key }) => <Card key={key} />),
+  ];
 
   return (
     <div className={cn("flex w-full max-w-2xl flex-col gap-6", className)}>
@@ -89,8 +100,7 @@ export function SettingsView({ tab, className }: { tab: string; className?: stri
           ))}
         </TabsList>
         <TabsContent className="mt-4 flex flex-col gap-6" value={tab}>
-          <BuiltInCards tab={tab} user={user} />
-          {pluginCards}
+          {cards}
           {/* Last, after any plugin's cards: it ends the account. */}
           {tab === "account" && <DeleteAccountCard user={user} />}
         </TabsContent>

@@ -26,4 +26,22 @@ export const authPlugins = [emailOtpPlugin(authClient)];
 
 Sign in gets an "Email me a code" button, which opens the `email-otp` view. It asks for the email, then the 6-digit code, and signs in as soon as the last digit is typed; a new address signs up. A wrong, expired or overused code shows on the code field. The user can ask for a new code after a minute, or go back and use another email.
 
+## Codes for the other flows
+
+<ComponentPreview name="email-otp-flows" />
+
+Codes can replace better-auth's emailed links everywhere else too. Turn each on with an option, and match it on the server:
+
+```ts
+emailOtpPlugin(authClient, { verifyEmail: true, forgotPassword: true, changeEmail: true });
+```
+
+| Option           | Replaces                   | Server                                                 |
+| ---------------- | -------------------------- | ------------------------------------------------------ |
+| `verifyEmail`    | the verify-email view      | `emailOTP({ overrideDefaultEmailVerification: true })` |
+| `forgotPassword` | the forgot-password view   | nothing more                                           |
+| `changeEmail`    | the Email card in settings | `emailOTP({ changeEmail: { enabled: true } })`         |
+
+Verifying asks for the code sent at sign up, and signs in when the server has `autoSignInAfterVerification`. Resetting asks for the email, then the code and the new password together. Changing the email sends a code to the new address.
+
 Text is in the `emailOtp` namespace.

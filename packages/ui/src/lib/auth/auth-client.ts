@@ -22,6 +22,9 @@ export type LinkedAccount = {
   scopes: string[];
 };
 
+/** Per-call fetch options better-auth's client takes, like a captcha token header. */
+export type AuthFetchOptions = { headers?: Record<string, string> };
+
 /** One better-auth client call: what plugin contracts are made of. */
 export type AuthCall<Input, Output = unknown> = (input: Input) => Promise<AuthResult<Output>>;
 type Call<Input, Output = unknown> = AuthCall<Input, Output>;
@@ -33,7 +36,13 @@ type Call<Input, Output = unknown> = AuthCall<Input, Output>;
 export type AuthClient = {
   getSession(): Promise<AuthResult<AuthSession | null>>;
   signIn: {
-    email: Call<{ email: string; password: string; rememberMe?: boolean; callbackURL?: string }>;
+    email: Call<{
+      email: string;
+      password: string;
+      rememberMe?: boolean;
+      callbackURL?: string;
+      fetchOptions?: AuthFetchOptions;
+    }>;
     /** `redirect: true` means the client is already sending the browser to the provider. */
     social: Call<
       { provider: string; callbackURL?: string; errorCallbackURL?: string },
@@ -41,10 +50,20 @@ export type AuthClient = {
     >;
   };
   signUp: {
-    email: Call<{ name: string; email: string; password: string; callbackURL?: string }>;
+    email: Call<{
+      name: string;
+      email: string;
+      password: string;
+      callbackURL?: string;
+      fetchOptions?: AuthFetchOptions;
+    }>;
   };
   signOut(): Promise<AuthResult<unknown>>;
-  requestPasswordReset: Call<{ email: string; redirectTo?: string }>;
+  requestPasswordReset: Call<{
+    email: string;
+    redirectTo?: string;
+    fetchOptions?: AuthFetchOptions;
+  }>;
   resetPassword: Call<{ newPassword: string; token: string }>;
   sendVerificationEmail: Call<{ email: string; callbackURL?: string }>;
   /** Also takes the server's `user.additionalFields`, by name. */
@@ -70,5 +89,10 @@ export type AuthClient = {
     { success: boolean; message: string }
   >;
 };
+
+/** A user of better-auth's anonymous plugin, signed in as a guest. */
+export function isGuest(user: User | null | undefined) {
+  return Boolean(user && (user as User & { isAnonymous?: boolean | null }).isAnonymous);
+}
 
 export type { Session, User };

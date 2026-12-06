@@ -5,6 +5,7 @@ import { cn } from "cn";
 import { Button } from "@/registry/ui-sdk/components/ui/button";
 import { Spinner } from "@/registry/ui-sdk/components/ui/spinner";
 
+import { LastUsedBadge } from "@/registry/ui-sdk/components/auth/last-used-badge";
 import { ProviderIcon, providerName } from "@/registry/ui-sdk/components/auth/provider-icons";
 import { useAuth, useLocalization } from "@/registry/ui-sdk/lib/auth/auth-provider";
 import { format } from "@/registry/ui-sdk/lib/auth/localization";
@@ -50,7 +51,7 @@ export function ProviderButton({
   return (
     <Button
       aria-busy={leaving || undefined}
-      className={className}
+      className={cn("relative", className)}
       disabled={busy || leaving}
       onClick={() => signIn.mutate()}
       type="button"
@@ -58,6 +59,7 @@ export function ProviderButton({
     >
       {leaving ? <Spinner data-icon="inline-start" /> : <ProviderIcon provider={provider} />}
       {compact ? name : format(social.continueWith, { provider: name })}
+      <LastUsedBadge method={provider} />
     </Button>
   );
 }
