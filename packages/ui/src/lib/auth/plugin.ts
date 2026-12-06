@@ -1,0 +1,16 @@
+import type * as React from "react";
+
+export type SettingsTab = "account" | "security";
+
+/** What a plugin, like passkey or two-factor, adds to the auth views. */
+export type AuthPlugin = {
+  id: string;
+  /** Rendered under the sign-in form, like "Sign in with a passkey". */
+  signInMethods?: React.ComponentType[];
+  /** Extra auth views by path segment, like `magic-link`, rendered by `<AuthView>`. */
+  views?: Record<string, React.ComponentType<{ className?: string }>>;
+  /** Cards added to a settings tab, after the built-in ones. */
+  settings?: { tab: SettingsTab; component: React.ComponentType }[];
+};
+
+export const defineAuthPlugin = <const T extends AuthPlugin>(plugin: T) => plugin;

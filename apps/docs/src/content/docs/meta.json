@@ -1,4 +1,4 @@
 {
   "title": "xmlking/ui",
-  "pages": ["index", "installation", "form", "sumo"]
+  "pages": ["index", "installation", "form", "auth", "sumo"]
 }

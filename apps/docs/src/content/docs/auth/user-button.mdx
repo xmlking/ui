@@ -1,0 +1,32 @@
+---
+title: User Button
+description: The account menu, with the signed-in user, settings and sign out.
+---
+
+<ComponentPreview name="user-button" />
+
+## Usage
+
+```tsx
+import { Link } from "@tanstack/react-router";
+import { UserButton } from "@/components/auth/user-button";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+
+<UserButton>
+  <DropdownMenuItem render={<Link to="/billing" />}>Billing</DropdownMenuItem>
+</UserButton>;
+```
+
+Signed in, it shows the user's avatar, name and email, and the menu has Settings, your items, and Sign out. Signed out, the menu has Sign in and Sign up.
+
+| Prop       | Type                           | Default     |
+| ---------- | ------------------------------ | ----------- |
+| `size`     | `"default" \| "icon"`          | `"default"` |
+| `align`    | `"start" \| "center" \| "end"` | `"end"`     |
+| `children` | Extra `DropdownMenuItem`s      |             |
+
+`size="icon"` shows only the avatar, named after the user for screen readers.
+
+Sign out drops every cached auth query, so nothing of the old user lingers, and goes to sign in. For a "Sign out" link, point it at `/auth/sign-out`, or call `useSignOut()` from `components/auth/sign-out`.
+
+`UserAvatar` is the avatar on its own: the user's picture, else their initials.

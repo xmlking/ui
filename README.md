@@ -7,11 +7,11 @@ bunx shadcn@latest add xmlking/ui/form-fields          # the whole form suite
 bunx shadcn@latest add xmlking/ui/text-field#v0.1.0    # one item, pinned to a release
 ```
 
-| Suite | Installs to        | What's in it                                                                    |
-| ----- | ------------------ | ------------------------------------------------------------------------------- |
-| form  | `components/form/` | 20 TanStack Form fields, `useAppForm`, form components                          |
-| sumo  | `components/sumo/` | Primitives the ui-sdk styles don't ship: rating, segmented control, file upload |
-| auth  | `components/auth/` | Coming soon: Better Auth components                                             |
+| Suite | Installs to        | What's in it                                                                              |
+| ----- | ------------------ | ----------------------------------------------------------------------------------------- |
+| form  | `components/form/` | 20 TanStack Form fields, `useAppForm`, form components                                    |
+| sumo  | `components/sumo/` | Primitives the ui-sdk styles don't ship: rating, segmented control, file upload, toaster  |
+| auth  | `components/auth/` | Better Auth sign in, sign up, password reset and user menu, on `lib/auth/`; settings next |
 
 ## Repository
 

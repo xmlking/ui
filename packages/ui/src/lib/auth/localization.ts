@@ -1,0 +1,132 @@
+/**
+ * The auth suite's English text. Override any of it through `<AuthProvider localization>`;
+ * plugins add their own namespace, like `passkey`, read with `useLocalization("passkey", …)`.
+ */
+export const defaultLocalization = {
+  common: {
+    email: "Email",
+    emailPlaceholder: "m@example.com",
+    password: "Password",
+    name: "Name",
+    continue: "Continue",
+    cancel: "Cancel",
+    save: "Save",
+    or: "or",
+  },
+  validation: {
+    nameRequired: "Enter your name.",
+    emailRequired: "Enter your email.",
+    invalidEmail: "Enter a valid email address.",
+    passwordRequired: "Enter your password.",
+    passwordTooShort: "Use at least {min} characters.",
+    passwordTooLong: "Use at most {max} characters.",
+  },
+  signIn: {
+    title: "Sign in",
+    description: "Welcome back. Sign in to your account.",
+    submit: "Sign in",
+    rememberMe: "Remember me",
+    forgotPassword: "Forgot your password?",
+    noAccount: "Don't have an account?",
+    signUp: "Sign up",
+    providerFailed: "Couldn't sign in with that account. Try again.",
+  },
+  signUp: {
+    title: "Create an account",
+    description: "Enter your details to get started.",
+    submit: "Create account",
+    haveAccount: "Already have an account?",
+    signIn: "Sign in",
+  },
+  forgotPassword: {
+    title: "Forgot your password?",
+    description: "Enter your email and we'll send you a link to reset it.",
+    submit: "Send reset link",
+    sentTitle: "Check your email",
+    sent: "If {email} has an account, a link to reset its password is on its way.",
+    resend: "Send again",
+    resendIn: "Send again in {seconds}s",
+    backToSignIn: "Back to sign in",
+  },
+  resetPassword: {
+    title: "Reset your password",
+    description: "Choose a new password for your account.",
+    newPassword: "New password",
+    submit: "Reset password",
+    success: "Your password is reset. Sign in with your new password.",
+    invalidTitle: "This link has expired",
+    invalid: "Reset links work once and expire. Ask for a new one.",
+    requestNew: "Send a new link",
+  },
+  verifyEmail: {
+    title: "Verify your email",
+    sent: "We sent a link to {email}. Open it to verify your email.",
+    sentNoEmail: "We sent you a link. Open it to verify your email.",
+    resend: "Resend email",
+    resendIn: "Resend in {seconds}s",
+    resent: "Verification email sent.",
+    alreadyVerified: "Already verified?",
+    signIn: "Sign in",
+  },
+  signOut: {
+    signingOut: "Signing you out…",
+  },
+  social: {
+    continueWith: "Continue with {provider}",
+  },
+  user: {
+    account: "Account",
+    settings: "Settings",
+    signIn: "Sign in",
+    signUp: "Sign up",
+    signOut: "Sign out",
+  },
+  errors: {
+    generic: "Something went wrong. Try again.",
+    tooManyRequests: "Too many attempts. Wait a moment and try again.",
+    ACCOUNT_NOT_FOUND: "That account isn't linked.",
+    CREDENTIAL_ACCOUNT_NOT_FOUND: "This account has no password yet.",
+    EMAIL_ALREADY_VERIFIED: "Your email is already verified.",
+    EMAIL_CAN_NOT_BE_UPDATED: "Your email can't be changed.",
+    EMAIL_NOT_VERIFIED: "Verify your email before you sign in.",
+    FAILED_TO_UNLINK_LAST_ACCOUNT: "You can't unlink your only way to sign in.",
+    INVALID_EMAIL: "Enter a valid email address.",
+    INVALID_EMAIL_OR_PASSWORD: "That email and password don't match.",
+    INVALID_PASSWORD: "That password is incorrect.",
+    INVALID_TOKEN: "This link is invalid or has expired.",
+    PASSWORD_TOO_LONG: "That password is too long.",
+    PASSWORD_TOO_SHORT: "That password is too short.",
+    SESSION_EXPIRED: "Your session has expired. Sign in again.",
+    SESSION_NOT_FRESH: "Sign in again to continue.",
+    SOCIAL_ACCOUNT_ALREADY_LINKED: "That account is already linked to another user.",
+    TOKEN_EXPIRED: "This link has expired.",
+    USER_ALREADY_EXISTS: "An account with that email already exists.",
+    USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "An account with that email already exists.",
+  } as Record<string, string> & { generic: string; tooManyRequests: string },
+};
+
+type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
+
+export type AuthLocalization = Widen<typeof defaultLocalization>;
+
+/** Partial text for any namespace, including plugins' own. */
+export type LocalizationOverrides = {
+  [N in keyof AuthLocalization]?: Partial<AuthLocalization[N]>;
+} & {
+  [namespace: string]: Record<string, string> | undefined;
+};
+
+/** Fills `{name}` placeholders: `format("Resend in {seconds}s", { seconds: 30 })`. */
+export function format(text: string, values: Record<string, string | number>) {
+  return text.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
+    name in values ? String(values[name]) : placeholder,
+  );
+}
+
+export function mergeLocalization(overrides: LocalizationOverrides = {}): AuthLocalization {
+  const merged = { ...defaultLocalization } as AuthLocalization & Record<string, object>;
+  for (const [namespace, strings] of Object.entries(overrides)) {
+    if (strings) merged[namespace] = { ...merged[namespace], ...strings };
+  }
+  return merged;
+}

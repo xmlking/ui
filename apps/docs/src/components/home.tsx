@@ -23,13 +23,17 @@ const suites: {
     name: "Sumo",
     href: `${base}/docs/sumo`,
     icon: <BlocksIcon />,
-    description: "Primitives the ui-sdk styles don't ship: rating, segmented control, file upload.",
+    description:
+      "Primitives the ui-sdk styles don't ship: rating, segmented control, file upload, toaster.",
     install: "xmlking/ui/rating",
   },
   {
     name: "Auth",
+    href: `${base}/docs/auth`,
     icon: <KeyRoundIcon />,
-    description: "Sign-in, sign-up and account components for Better Auth. Coming soon.",
+    description:
+      "Better Auth views on TanStack Query and Router: sign in, sign up, password reset, user menu.",
+    install: "xmlking/ui/auth",
   },
 ];
 
@@ -43,8 +47,8 @@ export function Hero() {
         Component suites for shadcn, built on UI SDK
       </h1>
       <p className="max-w-2xl text-lg text-pretty text-fd-muted-foreground">
-        Forms today, auth next. Installed into your project with <code>shadcn add</code>, styled by
-        your <code>ui-sdk-*</code> style and theme, and yours to change.
+        Forms and auth. Installed into your project with <code>shadcn add</code>, styled by your{" "}
+        <code>ui-sdk-*</code> style and theme, and yours to change.
       </p>
       <pre className="rounded-lg border bg-fd-card px-4 py-2.5 font-mono text-sm">
         <span className="text-fd-muted-foreground">$ </span>bunx shadcn@latest add

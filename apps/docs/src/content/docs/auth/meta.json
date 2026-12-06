@@ -1,0 +1,5 @@
+{
+  "title": "Auth",
+  "defaultOpen": true,
+  "pages": ["sign-in", "sign-up", "password-reset", "user-button"]
+}

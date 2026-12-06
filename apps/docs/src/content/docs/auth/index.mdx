@@ -1,0 +1,135 @@
+---
+title: Auth
+description: Better Auth sign-in, sign-up and account settings on TanStack Query, Form and Router.
+---
+
+The auth suite is a UI for [Better Auth](https://better-auth.com), built for TanStack apps: server state goes through TanStack Query, forms through the [form suite](/docs/form), and navigation through TanStack Router. Each sign-in method beyond email and password, like passkeys or two-factor, is a plugin with its own registry item.
+
+The `auth` item has the views, [sign in](/docs/auth/sign-in), [sign up](/docs/auth/sign-up), [password reset](/docs/auth/password-reset), email verification, sign out and the [user menu](/docs/auth/user-button), and the layer they share: the provider, query hooks, errors and text. Account settings come next.
+
+## Installation
+
+<InstallCommand items="auth" />
+
+It installs the views to `components/auth/` and the layer to `lib/auth/`, with the form fields they use and the [Toaster](/docs/sumo/toaster).
+
+## Setup
+
+Create the better-auth client, then wrap your app in `AuthProvider`, inside the QueryClient and router it uses. This puts the client in `src/lib/auth-client.ts`, outside `lib/auth/`, which the registry owns:
+
+```ts title="src/lib/auth-client.ts"
+import { createAuthClient } from "better-auth/react";
+
+export const authClient = createAuthClient();
+```
+
+```tsx title="src/routes/__root.tsx"
+import { AuthProvider } from "@/lib/auth/auth-provider";
+import { authClient } from "@/lib/auth-client";
+
+function RootComponent() {
+  return (
+    <AuthProvider client={authClient} socialProviders={["github"]}>
+      <Outlet />
+    </AuthProvider>
+  );
+}
+```
+
+| Prop               | Default       | What it's for                                                               |
+| ------------------ | ------------- | --------------------------------------------------------------------------- |
+| `client`           |               | The better-auth client, with the client plugins of the auth plugins you use |
+| `basePath`         | `"/auth"`     | Where the auth views are routed: `/auth/sign-in`, `/auth/sign-up`, …        |
+| `settingsPath`     | `"/settings"` | Where the settings views are routed                                         |
+| `redirectTo`       | `"/"`         | Where to go after signing in, unless the URL has `?redirect=`               |
+| `emailAndPassword` | enabled       | `rememberMe`, `forgotPassword`, `requireEmailVerification`, password limits |
+| `socialProviders`  | `[]`          | The providers configured on the server, like `["github", "google"]`         |
+| `plugins`          | `[]`          | Auth plugins, like passkey or two-factor                                    |
+| `localization`     | English       | Text overrides, see below                                                   |
+| `toaster`          | `true`        | Renders a `Toaster`; pass `false` if your app renders its own               |
+
+Set `emailAndPassword` to match your server's `emailAndPassword` options, so the forms check the same password lengths and show the same steps.
+
+## Routing
+
+One route serves every auth view. `AuthView` picks the view from the path segment, and a plugin's view, like `magic-link`, gets its own segment the same way:
+
+```tsx title="src/routes/auth/$view.tsx"
+import { createFileRoute } from "@tanstack/react-router";
+import { AuthView } from "@/components/auth/auth-view";
+
+export const Route = createFileRoute("/auth/$view")({
+  component: AuthPage,
+  notFoundComponent: () => <p>Page not found</p>,
+});
+
+function AuthPage() {
+  const { view } = Route.useParams();
+  return (
+    <main className="flex min-h-svh items-center justify-center p-4">
+      <AuthView view={view} />
+    </main>
+  );
+}
+```
+
+An unknown segment throws `notFound()`, which shows the route's `notFoundComponent`. You can also render a view on its own route, like `<SignIn />`.
+
+The views link to each other with plain paths under `basePath`, so they work whatever your route tree's types are.
+
+### Protecting routes
+
+Send signed-out users to sign in with `?redirect=`, and they come back after signing in, signing up or signing in with a social provider:
+
+```tsx title="src/routes/_app.tsx"
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { sessionQueryOptions } from "@/lib/auth/queries";
+import { authClient } from "@/lib/auth-client";
+
+export const Route = createFileRoute("/_app")({
+  beforeLoad: async ({ context, location }) => {
+    const session = await context.queryClient.fetchQuery(sessionQueryOptions(authClient));
+    if (!session) {
+      throw redirect({ href: `/auth/sign-in?${new URLSearchParams({ redirect: location.href })}` });
+    }
+    return { session };
+  },
+});
+```
+
+Use `fetchQuery`, not `ensureQueryData`: signing in and out marks the session stale, and `fetchQuery` refetches a stale session where `ensureQueryData` would return the old one. The views only follow a `redirect` that's a path on your site, never another origin.
+
+## Session and mutations
+
+`useSession()` is a TanStack query for the signed-in user, `null` when signed out. `useAuthMutation` turns any better-auth call into a mutation that throws its error, refetches the auth queries when it succeeds, and toasts the result:
+
+```tsx
+import { useAuthMutation, useSession } from "@/lib/auth/queries";
+
+const { data: session } = useSession();
+
+const revokeOthers = useAuthMutation((client) => client.revokeOtherSessions(), {
+  successMessage: "Signed out of your other devices",
+});
+```
+
+Every view that shows the session, sessions or linked accounts refreshes after a change, wherever it happened. Pass `invalidates` to refetch fewer queries, and `toastErrors: false` where a form shows the error itself.
+
+## Errors
+
+Failed calls throw an `AuthClientError` with better-auth's `code` and `status`. `errorMessage(error, localization)` gives the text to show: the code's message, like "That email and password don't match." for `INVALID_EMAIL_OR_PASSWORD`, else the server's message. Errors that don't come from better-auth show a generic message, never their internals.
+
+## Text
+
+All text is English by default. Override any string through `localization`, by namespace; plugins have their own:
+
+```tsx
+<AuthProvider
+  client={authClient}
+  localization={{
+    common: { email: "E-mail" },
+    errors: { INVALID_EMAIL_OR_PASSWORD: "Wrong email or password" },
+    passkey: { addPasskey: "New passkey" },
+  }}
+>
+```

@@ -1,0 +1,310 @@
+import type {
+  AuthClient,
+  AuthErrorShape,
+  AuthResult,
+  LinkedAccount,
+  Session,
+  User,
+} from "@/registry/ui-sdk/lib/auth/auth-client";
+
+/**
+ * An in-memory stand-in for a better-auth client, for specs and docs demos: no server, the
+ * same calls, results and error codes. Not part of the registry.
+ */
+
+export type FakeUserSeed = {
+  name: string;
+  email: string;
+  password?: string;
+  emailVerified?: boolean;
+  image?: string;
+  /** Social accounts linked besides the password, like `["github"]`. */
+  providers?: string[];
+  /** Other signed-in devices, by user agent. */
+  otherSessions?: string[];
+};
+
+export type SentEmail = {
+  to: string;
+  kind: "verification" | "reset-password" | "change-email";
+  token: string;
+};
+
+export type FakeAuthOptions = {
+  users?: FakeUserSeed[];
+  /** Sign this user in from the start. */
+  signedInAs?: string;
+  requireEmailVerification?: boolean;
+  /** Milliseconds every call waits, to show pending states. */
+  latency?: number;
+};
+
+type StoredUser = { user: User; password: string | undefined; accounts: LinkedAccount[] };
+
+const ok = <T>(data: T): AuthResult<T> => ({ data, error: null });
+const fail = (status: number, code: string, message = code): AuthResult<never> => ({
+  data: null,
+  error: { status, statusText: String(status), code, message } satisfies AuthErrorShape,
+});
+
+export function createFakeAuthClient({
+  users: seeds = [],
+  signedInAs,
+  requireEmailVerification = false,
+  latency = 0,
+}: FakeAuthOptions = {}) {
+  const users = new Map<string, StoredUser>();
+  const sessions: Session[] = [];
+  const outbox: SentEmail[] = [];
+  let current: Session | undefined;
+
+  const now = () => new Date();
+  const id = () => crypto.randomUUID();
+  const wait = () => new Promise((resolve) => setTimeout(resolve, latency));
+
+  function account(userId: string, providerId: string): LinkedAccount {
+    return {
+      id: id(),
+      providerId,
+      accountId: providerId === "credential" ? userId : `${providerId}-${userId}`,
+      createdAt: now(),
+      updatedAt: now(),
+      scopes: [],
+    };
+  }
+
+  function addUser({
+    name,
+    email,
+    password,
+    emailVerified = true,
+    image,
+    providers = [],
+  }: FakeUserSeed) {
+    const user: User = {
+      id: id(),
+      name,
+      email,
+      emailVerified,
+      image: image ?? null,
+      createdAt: now(),
+      updatedAt: now(),
+    };
+    const accounts = [
+      ...(password ? [account(user.id, "credential")] : []),
+      ...providers.map((provider) => account(user.id, provider)),
+    ];
+    users.set(email, { user, password, accounts });
+    return user;
+  }
+
+  function startSession(user: User, userAgent = navigator.userAgent) {
+    const session: Session = {
+      id: id(),
+      token: id(),
+      userId: user.id,
+      userAgent,
+      ipAddress: "127.0.0.1",
+      expiresAt: new Date(Date.now() + 7 * 24 * 3600 * 1000),
+      createdAt: now(),
+      updatedAt: now(),
+    };
+    sessions.push(session);
+    return session;
+  }
+
+  const currentUser = () =>
+    current && [...users.values()].find(({ user }) => user.id === current!.userId);
+
+  function send(to: string, kind: SentEmail["kind"]) {
+    const token = id();
+    outbox.push({ to, kind, token });
+    return token;
+  }
+
+  async function call<T>(run: () => AuthResult<T>): Promise<AuthResult<T>> {
+    await wait();
+    return run();
+  }
+
+  function signedIn<T>(run: (stored: StoredUser, session: Session) => AuthResult<T>) {
+    return call(() => {
+      const stored = currentUser();
+      return stored && current ? run(stored, current) : fail(401, "UNAUTHORIZED", "Unauthorized");
+    });
+  }
+
+  for (const seed of seeds) {
+    const user = addUser(seed);
+    for (const agent of seed.otherSessions ?? []) startSession(user, agent);
+  }
+  if (signedInAs) {
+    const stored = users.get(signedInAs);
+    if (!stored) throw new Error(`createFakeAuthClient: no seeded user ${signedInAs}`);
+    current = startSession(stored.user);
+  }
+
+  const client = {
+    getSession: () =>
+      call(() => {
+        const stored = currentUser();
+        return ok(stored && current ? { user: stored.user, session: current } : null);
+      }),
+    signIn: {
+      email: ({ email, password }) =>
+        call(() => {
+          const stored = users.get(email);
+          if (!stored || stored.password !== password) {
+            return fail(401, "INVALID_EMAIL_OR_PASSWORD", "Invalid email or password");
+          }
+          if (requireEmailVerification && !stored.user.emailVerified) {
+            send(email, "verification");
+            return fail(403, "EMAIL_NOT_VERIFIED", "Email not verified");
+          }
+          current = startSession(stored.user);
+          return ok({ user: stored.user, token: current.token, redirect: false });
+        }),
+      social: ({ provider }) =>
+        call(() => {
+          const stored = [...users.values()].find(({ accounts }) =>
+            accounts.some((linked) => linked.providerId === provider),
+          );
+          const user =
+            stored?.user ??
+            addUser({
+              name: `${provider} user`,
+              email: `${provider}@example.com`,
+              providers: [provider],
+            });
+          current = startSession(user);
+          return ok({ redirect: false, token: current.token });
+        }),
+    },
+    signUp: {
+      email: ({ name, email, password }) =>
+        call(() => {
+          if (users.has(email)) {
+            return fail(422, "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL", "User already exists");
+          }
+          if (password.length < 8) return fail(400, "PASSWORD_TOO_SHORT", "Password too short");
+          const user = addUser({ name, email, password, emailVerified: false });
+          if (requireEmailVerification) {
+            send(email, "verification");
+            return ok({ user, token: null as string | null });
+          }
+          current = startSession(user);
+          return ok({ user, token: current.token });
+        }),
+    },
+    signOut: () =>
+      call(() => {
+        if (current) sessions.splice(sessions.indexOf(current), 1);
+        current = undefined;
+        return ok({ success: true });
+      }),
+    requestPasswordReset: ({ email }) =>
+      call(() => {
+        // Like better-auth: the same answer whether or not the account exists.
+        if (users.has(email)) send(email, "reset-password");
+        return ok({ status: true });
+      }),
+    resetPassword: ({ newPassword, token }) =>
+      call(() => {
+        const sent = outbox.find((mail) => mail.token === token && mail.kind === "reset-password");
+        const stored = sent && users.get(sent.to);
+        if (!stored) return fail(400, "INVALID_TOKEN", "Invalid token");
+        stored.password = newPassword;
+        outbox.splice(outbox.indexOf(sent), 1);
+        return ok({ status: true });
+      }),
+    sendVerificationEmail: ({ email }) =>
+      call(() => {
+        const stored = users.get(email);
+        if (stored?.user.emailVerified) {
+          return fail(400, "EMAIL_ALREADY_VERIFIED", "Email already verified");
+        }
+        if (stored) send(email, "verification");
+        return ok({ status: true });
+      }),
+    updateUser: (changes) =>
+      signedIn(({ user }) => {
+        Object.assign(user, changes, { updatedAt: now() });
+        return ok({ status: true });
+      }),
+    changeEmail: ({ newEmail }) =>
+      signedIn(({ user }) => {
+        if (users.has(newEmail)) {
+          return fail(422, "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL", "User already exists");
+        }
+        send(newEmail, "change-email");
+        return ok({ status: true, user });
+      }),
+    changePassword: ({ currentPassword, newPassword, revokeOtherSessions }) =>
+      signedIn((stored, session) => {
+        if (stored.password === undefined) {
+          return fail(400, "CREDENTIAL_ACCOUNT_NOT_FOUND", "Credential account not found");
+        }
+        if (stored.password !== currentPassword) {
+          return fail(400, "INVALID_PASSWORD", "Invalid password");
+        }
+        stored.password = newPassword;
+        if (revokeOtherSessions) revokeAllBut(session);
+        return ok({ token: null, user: stored.user });
+      }),
+    listSessions: () =>
+      signedIn(({ user }) => ok(sessions.filter((session) => session.userId === user.id))),
+    revokeSession: ({ token }) =>
+      signedIn(() => {
+        const index = sessions.findIndex((session) => session.token === token);
+        if (index >= 0) sessions.splice(index, 1);
+        if (current?.token === token) current = undefined;
+        return ok({ status: true });
+      }),
+    revokeOtherSessions: () =>
+      signedIn((_stored, session) => {
+        revokeAllBut(session);
+        return ok({ status: true });
+      }),
+    listAccounts: () => signedIn(({ accounts }) => ok(accounts)),
+    linkSocial: ({ provider }) =>
+      signedIn((stored) => {
+        if (stored.accounts.some((linked) => linked.providerId === provider)) {
+          return fail(400, "SOCIAL_ACCOUNT_ALREADY_LINKED", "Social account already linked");
+        }
+        stored.accounts.push(account(stored.user.id, provider));
+        return ok({ redirect: false, url: "" });
+      }),
+    unlinkAccount: ({ accountId }) =>
+      signedIn((stored) => {
+        if (stored.accounts.length <= 1) {
+          return fail(400, "FAILED_TO_UNLINK_LAST_ACCOUNT", "Failed to unlink last account");
+        }
+        const index = stored.accounts.findIndex((linked) => linked.accountId === accountId);
+        if (index < 0) return fail(400, "ACCOUNT_NOT_FOUND", "Account not found");
+        stored.accounts.splice(index, 1);
+        return ok({ status: true });
+      }),
+  } satisfies AuthClient;
+
+  function revokeAllBut(keep: Session) {
+    for (const session of sessions.filter((s) => s.userId === keep.userId && s !== keep)) {
+      sessions.splice(sessions.indexOf(session), 1);
+    }
+  }
+
+  return Object.assign(client, {
+    /** Every email the fake has "sent", newest last. */
+    outbox,
+    /** Marks a user's email as verified, like following the verification link. */
+    verifyEmail(email: string) {
+      const stored = users.get(email);
+      if (stored) stored.user.emailVerified = true;
+    },
+    /** The latest token mailed to `email`, to follow a reset or verification link. */
+    lastToken(email: string, kind?: SentEmail["kind"]) {
+      return outbox.findLast((mail) => mail.to === email && (!kind || mail.kind === kind))?.token;
+    },
+  });
+}
+
+export type FakeAuthClient = ReturnType<typeof createFakeAuthClient>;

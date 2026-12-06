@@ -1,0 +1,30 @@
+---
+title: Sign In
+description: Email and password, social providers and plugin sign-in methods on one card.
+---
+
+<ComponentPreview name="sign-in" />
+
+## Usage
+
+`AuthView` renders it at `/auth/sign-in`; see [Routing](/docs/auth#routing). On its own:
+
+```tsx
+import { SignIn } from "@/components/auth/sign-in";
+
+<SignIn />;
+```
+
+It shows what `AuthProvider` configures:
+
+- **Social providers** first, one button each, or a grid of names for three or more. GitHub, Google, Apple, Microsoft, Discord, GitLab, Facebook and X have their marks; others get a key icon.
+- **Email and password**, unless `emailAndPassword.enabled` is `false`. "Remember me" shows with `emailAndPassword.rememberMe`, and "Forgot your password?" unless `forgotPassword` is `false`.
+- **Plugin methods**, like a passkey button, below the form.
+
+After signing in it goes to the URL's `redirect` param, else `redirectTo`.
+
+## Errors
+
+The fields are checked before anything is sent. A failed sign in shows on the form, not as a toast, and clears as soon as the user edits a field. A user whose email isn't verified goes to the verify-email view, with a button to resend the link.
+
+When a social sign in fails, better-auth comes back to sign in with `?error=`, and the card says so.

@@ -3,8 +3,9 @@
  * `shadcn add xmlking/ui/<item>`. The CLI reads the source files straight from the repo, so
  * there is no build step; commit registry.json with the code it describes.
  *
- * - src/components/<suite>/suite.ts declares a suite: its core item, one item per
- *   `<name>.tsx`, and an optional bundle. A suite file that no item claims is an error.
+ * - src/components/<suite>/suite.ts declares a suite: its core item, its items (each owning
+ *   `<name>.tsx` unless it lists `files`), and an optional bundle. Items may also own files of
+ *   src/lib/<suite>/, installed to lib/<suite>/. A suite file that no item claims is an error.
  * - src/components/ui/ is vendored from shadcn's style with `shadcn add` and never
  *   published: an import of it becomes a bare registryDependency, like "field", which resolves
  *   against the installing project's ui-sdk style.
@@ -20,7 +21,7 @@
  *                  GitHub registries don't pass a ref on to an item's dependencies.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, join, relative } from "node:path";
+import { join, relative } from "node:path";
 
 import type { Suite, SuiteFile } from "./suite.ts";
 
@@ -67,17 +68,31 @@ type RegistryItem = {
 };
 
 const address = (item: string) => `${REPO}/${item}${REF ? `#${REF}` : ""}`;
-const stem = (file: string) => basename(file).replace(/\.tsx?$/, "");
+/** A file's path inside its folder, without the extension: its module specifier's tail. */
+const stem = (file: string) => file.replace(/\.tsx?$/, "");
+/** Every file under `dir`, as paths relative to it. */
+const filesIn = (dir: string): string[] =>
+  existsSync(dir)
+    ? readdirSync(dir, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => relative(dir, join(entry.parentPath, entry.name)))
+        .sort()
+    : [];
 /** A path in registry.json: relative to the repo root, where the CLI reads it. */
 const repoPath = (file: string) => relative(repoRoot, file);
 
 // --- Find the items, and which item owns each source module -------------------------
 
-const suites: { name: string; dir: string; suite: Suite }[] = [];
+const suites: { name: string; dir: string; libDir: string; suite: Suite }[] = [];
 for (const name of readdirSync(join(src, "components")).sort()) {
   const meta = join(src, "components", name, SUITE_META);
   if (!existsSync(meta)) continue;
-  suites.push({ name, dir: join(src, "components", name), suite: (await import(meta)).default });
+  suites.push({
+    name,
+    dir: join(src, "components", name),
+    libDir: join(src, "lib", name),
+    suite: (await import(meta)).default,
+  });
 }
 
 /** Module specifier without the prefix and extension → the item that owns it. */
@@ -89,16 +104,26 @@ const claim = (module: string, item: string) => {
   owner.set(module, item);
 };
 const fileOf = (file: SuiteFile) => (typeof file === "string" ? file : file.file);
+const itemFiles = (name: string, files: SuiteFile[] | undefined) => files ?? [`${name}.tsx`];
 
-for (const { name: suite, dir, suite: def } of suites) {
-  for (const file of def.core?.files ?? []) {
-    claim(`components/${suite}/${stem(fileOf(file))}`, def.core!.name);
+for (const { name: suite, dir, libDir, suite: def } of suites) {
+  const claimAll = (item: string, files: SuiteFile[], lib: string[] = []) => {
+    for (const file of files) claim(`components/${suite}/${stem(fileOf(file))}`, item);
+    for (const file of lib) claim(`lib/${suite}/${stem(file)}`, item);
+  };
+  if (def.core) claimAll(def.core.name, def.core.files ?? [], def.core.lib);
+  for (const [item, info] of Object.entries(def.items)) {
+    claimAll(item, itemFiles(item, info.files), info.lib);
   }
-  for (const item of Object.keys(def.items)) claim(`components/${suite}/${item}`, item);
   if (def.bundle) claim(`components/${suite}/${stem(def.bundle.file)}`, def.bundle.name);
-  for (const file of readdirSync(dir)) {
-    if (file !== SUITE_META && !owner.has(`components/${suite}/${stem(file)}`)) {
-      throw new Error(`src/components/${suite}/${file}: add it to suite.ts (core files or items)`);
+  for (const [folder, base] of [
+    [dir, "components"],
+    [libDir, "lib"],
+  ] as const) {
+    for (const file of filesIn(folder)) {
+      if (file !== SUITE_META && !owner.has(`${base}/${suite}/${stem(file)}`)) {
+        throw new Error(`src/${base}/${suite}/${file}: add it to suite.ts (core or an item)`);
+      }
     }
   }
 }
@@ -192,6 +217,11 @@ function suiteFile(suite: string, dir: string, file: SuiteFile) {
   };
 }
 
+function libFile(suite: string, libDir: string, file: string) {
+  const source = join(libDir, file);
+  return { source, path: repoPath(source), type: "registry:lib", target: `lib/${suite}/${file}` };
+}
+
 function exportedComponent(file: string) {
   const match = readFileSync(file, "utf8").match(/export function ([A-Z]\w*)\b/);
   if (!match) throw new Error(`${repoPath(file)}: no exported component`);
@@ -199,28 +229,25 @@ function exportedComponent(file: string) {
 }
 
 const items: RegistryItem[] = [];
-for (const { name: suite, dir, suite: def } of suites) {
+for (const { name: suite, dir, libDir, suite: def } of suites) {
+  const sources = (files: SuiteFile[], lib: string[] = []) => [
+    ...files.map((file) => suiteFile(suite, dir, file)),
+    ...lib.map((file) => libFile(suite, libDir, file)),
+  ];
   if (def.core) {
-    const { name, files, css, docs, ...info } = def.core;
+    const { name, files = [], lib, css, docs, ...info } = def.core;
     items.push(
-      item(
-        name,
-        "registry:component",
-        info,
-        files.map((file) => suiteFile(suite, dir, file)),
-        {
-          css,
-          docs,
-          base: true,
-        },
-      ),
+      item(name, "registry:component", info, sources(files, lib), { css, docs, base: true }),
     );
   }
-  for (const [itemName, itemInfo] of Object.entries(def.items)) {
-    const file = suiteFile(suite, dir, `${itemName}.tsx`);
+  for (const [itemName, { files, lib, ...itemInfo }] of Object.entries(def.items)) {
+    const itemSources = sources(itemFiles(itemName, files), lib);
     items.push(
-      item(itemName, "registry:component", itemInfo, [file], {
-        docs: def.itemDocs?.({ name: itemName, exported: exportedComponent(file.source) }),
+      item(itemName, "registry:component", itemInfo, itemSources, {
+        docs: def.itemDocs?.({
+          name: itemName,
+          exported: exportedComponent(itemSources[0]!.source),
+        }),
         base: !def.core,
       }),
     );

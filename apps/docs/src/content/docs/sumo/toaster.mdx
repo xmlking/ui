@@ -1,0 +1,42 @@
+---
+title: Toaster
+description: Stacked, swipeable toasts with an icon per type, on the UI SDK toast.
+---
+
+<ComponentPreview name="toaster" />
+
+## Installation
+
+<InstallCommand items="toaster" />
+
+## Usage
+
+Render the `Toaster` once, near your app's root, and call `toast()` from anywhere, components or not:
+
+```tsx
+import { Toaster, toast } from "@/components/sumo/toaster";
+
+<Toaster />;
+
+toast("Event created", { description: "Friday at 10:00 AM" });
+toast.success("Changes saved");
+toast.error("Couldn't save changes");
+toast.promise(save, { loading: "Saving…", success: "Saved", error: "Save failed" });
+```
+
+`toast` is the [UI SDK toast](https://ui-sdk.dev/docs/react/components/toast) function: it takes an `action` like Undo, a `duration`, an `id` to update a toast in place, and returns the toast's id for `toast.dismiss(id)`.
+
+The [auth suite](/docs/auth) uses it: `AuthProvider` renders a `Toaster` unless you pass `toaster={false}`.
+
+## Props
+
+Every UI SDK `ToastRegion` prop, like `maxVisible`, `expanded`, `shortcut` and `aria-label`:
+
+| Prop    | Type                           | Default    |
+| ------- | ------------------------------ | ---------- |
+| `side`  | `"top" \| "bottom"`            | `"bottom"` |
+| `align` | `"start" \| "center" \| "end"` | `"end"`    |
+
+## Accessibility
+
+Each toast is announced once, politely, or right away for errors, without taking focus. F6 moves focus into the stack and back; Escape dismisses the focused toast. Hovering or focusing the stack pauses its timers and fans it out.

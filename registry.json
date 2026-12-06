@@ -4,6 +4,147 @@
   "homepage": "https://github.com/xmlking/ui",
   "items": [
     {
+      "name": "auth",
+      "type": "registry:component",
+      "title": "Auth",
+      "description": "Better Auth views on TanStack Query, Form and Router: sign in, sign up, forgot and reset password, verify email, sign out, social buttons and the user menu, with AuthProvider, session and mutation hooks, error messages for better-auth's codes, overridable text and the plugin type.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "@tanstack/react-form@1.33.6",
+        "@tanstack/react-query@5.108.4",
+        "@tanstack/react-router@1.170.46",
+        "@ui-sdk/core@0.1.0-beta.23",
+        "@ui-sdk/react@0.1.0-beta.23",
+        "better-auth@1.7.28",
+        "class-variance-authority@^0.7.1",
+        "cn@^0.5.2",
+        "lucide-react@^1.84.0"
+      ],
+      "registryDependencies": [
+        "alert",
+        "avatar",
+        "button",
+        "card",
+        "dropdown-menu",
+        "field",
+        "skeleton",
+        "spinner",
+        "xmlking/ui/checkbox-field",
+        "xmlking/ui/form",
+        "xmlking/ui/password-field",
+        "xmlking/ui/text-field",
+        "xmlking/ui/toaster"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/auth/auth-card.tsx",
+          "type": "registry:component",
+          "target": "components/auth/auth-card.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/auth-form.tsx",
+          "type": "registry:component",
+          "target": "components/auth/auth-form.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/auth-view.tsx",
+          "type": "registry:component",
+          "target": "components/auth/auth-view.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/forgot-password.tsx",
+          "type": "registry:component",
+          "target": "components/auth/forgot-password.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/provider-buttons.tsx",
+          "type": "registry:component",
+          "target": "components/auth/provider-buttons.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/provider-icons.tsx",
+          "type": "registry:component",
+          "target": "components/auth/provider-icons.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/reset-password.tsx",
+          "type": "registry:component",
+          "target": "components/auth/reset-password.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/sign-in.tsx",
+          "type": "registry:component",
+          "target": "components/auth/sign-in.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/sign-out.tsx",
+          "type": "registry:component",
+          "target": "components/auth/sign-out.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/sign-up.tsx",
+          "type": "registry:component",
+          "target": "components/auth/sign-up.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/user-avatar.tsx",
+          "type": "registry:component",
+          "target": "components/auth/user-avatar.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/user-button.tsx",
+          "type": "registry:component",
+          "target": "components/auth/user-button.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/verify-email.tsx",
+          "type": "registry:component",
+          "target": "components/auth/verify-email.tsx"
+        },
+        {
+          "path": "packages/ui/src/lib/auth/auth-client.ts",
+          "type": "registry:lib",
+          "target": "lib/auth/auth-client.ts"
+        },
+        {
+          "path": "packages/ui/src/lib/auth/auth-provider.tsx",
+          "type": "registry:lib",
+          "target": "lib/auth/auth-provider.tsx"
+        },
+        {
+          "path": "packages/ui/src/lib/auth/errors.ts",
+          "type": "registry:lib",
+          "target": "lib/auth/errors.ts"
+        },
+        {
+          "path": "packages/ui/src/lib/auth/localization.ts",
+          "type": "registry:lib",
+          "target": "lib/auth/localization.ts"
+        },
+        {
+          "path": "packages/ui/src/lib/auth/paths.ts",
+          "type": "registry:lib",
+          "target": "lib/auth/paths.ts"
+        },
+        {
+          "path": "packages/ui/src/lib/auth/plugin.ts",
+          "type": "registry:lib",
+          "target": "lib/auth/plugin.ts"
+        },
+        {
+          "path": "packages/ui/src/lib/auth/queries.ts",
+          "type": "registry:lib",
+          "target": "lib/auth/queries.ts"
+        },
+        {
+          "path": "packages/ui/src/lib/auth/use-cooldown.ts",
+          "type": "registry:lib",
+          "target": "lib/auth/use-cooldown.ts"
+        }
+      ],
+      "docs": "Wrap your app in <AuthProvider client={authClient}>, inside its QueryClientProvider and TanStack Router, then render <AuthView view={params.view} /> from an /auth/$view route."
+    },
+    {
       "name": "form",
       "type": "registry:component",
       "title": "Form",
@@ -579,6 +720,30 @@
           "path": "packages/ui/src/components/sumo/segmented-control.tsx",
           "type": "registry:component",
           "target": "components/sumo/segmented-control.tsx"
+        }
+      ]
+    },
+    {
+      "name": "toaster",
+      "type": "registry:component",
+      "title": "Toaster",
+      "description": "Stacked, swipeable toasts on the UI SDK toast, with an icon per type. Render it once and call toast().",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "@ui-sdk/core@0.1.0-beta.23",
+        "@ui-sdk/react@0.1.0-beta.23",
+        "class-variance-authority@^0.7.1",
+        "cn@^0.5.2",
+        "lucide-react@^1.84.0"
+      ],
+      "registryDependencies": [
+        "button"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/sumo/toaster.tsx",
+          "type": "registry:component",
+          "target": "components/sumo/toaster.tsx"
         }
       ]
     }

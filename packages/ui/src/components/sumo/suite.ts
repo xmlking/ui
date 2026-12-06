@@ -19,5 +19,10 @@ export default defineSuite({
       title: "Segmented Control",
       description: "Mutually exclusive segments with a sliding indicator, on the UI SDK.",
     },
+    toaster: {
+      title: "Toaster",
+      description:
+        "Stacked, swipeable toasts on the UI SDK toast, with an icon per type. Render it once and call toast().",
+    },
   },
 });

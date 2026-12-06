@@ -1,0 +1,24 @@
+---
+title: Sign Up
+description: Creates an account with a name, email and password, then signs in or asks for verification.
+---
+
+<ComponentPreview name="sign-up" />
+
+## Usage
+
+`AuthView` renders it at `/auth/sign-up`. On its own:
+
+```tsx
+import { SignUp } from "@/components/auth/sign-up";
+
+<SignUp />;
+```
+
+The password is held to `emailAndPassword.minPasswordLength` and `maxPasswordLength` before it's sent, and an email that's taken shows on the email field.
+
+## Email verification
+
+With `emailAndPassword.requireEmailVerification`, matching the server's option, signing up goes to the verify-email view instead of signing in. It names the address the link went to and offers to resend it after a minute. The link brings the user back to the URL's `redirect` param, else `redirectTo`.
+
+The address is kept in session storage, not the URL, so it doesn't end up in browser history or server logs.

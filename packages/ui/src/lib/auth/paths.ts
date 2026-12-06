@@ -1,0 +1,66 @@
+import { useRouterState } from "@tanstack/react-router";
+
+import { useAuth } from "@/registry/ui-sdk/lib/auth/auth-provider";
+
+/** The path segment of each built-in view, under `basePath`. */
+export const authViewPaths = {
+  signIn: "sign-in",
+  signUp: "sign-up",
+  forgotPassword: "forgot-password",
+  resetPassword: "reset-password",
+  verifyEmail: "verify-email",
+  signOut: "sign-out",
+} as const;
+
+/**
+ * `value` if it's a path on this site, else `fallback`. A `redirect` search param comes from
+ * the URL, so anything that could leave the site, like `//evil.example`, is dropped.
+ */
+export function safeRedirect(value: string | null | undefined, fallback: string) {
+  if (!value?.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) {
+    return fallback;
+  }
+  return value;
+}
+
+/**
+ * One search param of the current URL. It reads the raw search string, so it works whatever
+ * search params the app's routes declare.
+ */
+export function useSearchParam(name: string) {
+  return useRouterState({
+    select: (state) => new URLSearchParams(state.location.searchStr).get(name),
+  });
+}
+
+/** Where to go after signing in: the URL's `redirect` param, else `redirectTo`. */
+export function useRedirectTo() {
+  const { redirectTo } = useAuth();
+  return safeRedirect(useSearchParam("redirect"), redirectTo);
+}
+
+/**
+ * The auth views' paths. `link()` carries the current `redirect` param along, so a user sent
+ * to sign in from a protected page can switch to sign up and still land back there.
+ */
+export function useAuthPaths() {
+  const { basePath, settingsPath } = useAuth();
+  const redirect = useSearchParam("redirect");
+  const view = (segment: string) => `${basePath}/${segment}`;
+  return {
+    signIn: view(authViewPaths.signIn),
+    signUp: view(authViewPaths.signUp),
+    forgotPassword: view(authViewPaths.forgotPassword),
+    resetPassword: view(authViewPaths.resetPassword),
+    verifyEmail: view(authViewPaths.verifyEmail),
+    signOut: view(authViewPaths.signOut),
+    settings: settingsPath,
+    view,
+    link: (path: string) => (redirect ? `${path}?${new URLSearchParams({ redirect })}` : path),
+  };
+}
+
+/** An absolute URL on this site, for the links better-auth puts in emails and redirects. */
+export function absoluteURL(path: string) {
+  return new URL(path, window.location.origin).href;
+}
