@@ -5,12 +5,24 @@ import SignInDemo from "#examples/auth/sign-in-demo";
 import FormDemo from "#examples/form/form-demo";
 
 import { Hero, Suites } from "#components/home";
+
+const title = "xmlking/ui · component suites for shadcn on UI SDK";
+const description =
+  "Form fields, primitives and auth components for shadcn's ui-sdk styles, installed from a GitHub registry.";
+const image = new URL(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/og.webp`, Astro.site).href;
 ---
 
-<HomeLayout
-  title="xmlking/ui · component suites for shadcn on UI SDK"
-  description="Form fields, primitives and auth components for shadcn's ui-sdk styles, installed from a GitHub registry."
->
+<HomeLayout title={title} description={description}>
+  <Fragment slot="head">
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:site_name" content="xmlking/ui" />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="twitter:card" content="summary_large_image" />
+  </Fragment>
   <main class="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pb-16">
     <Hero />
     <Suites />
