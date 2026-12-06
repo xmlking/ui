@@ -40,3 +40,9 @@ release. Add a tool name to select part of the graph. For example, run
 - Components need a browser spec in `packages/ui/tests/`, mirroring `src/`. For bug fixes, write the failing spec first.
 - The package manager is bun. Run `vp` from the root, using `package#task` selectors.
 - Don't commit or push unless asked. Conventional Commits: `feat(scope):`, `fix(scope):`, `docs:`, `chore:`.
+
+# ui-sdk
+
+- `@ui-sdk/react` and `@ui-sdk/core` are dependencies of `packages/ui`, so their docs live under `packages/ui/node_modules/@ui-sdk/react/docs/`.
+- Before using ui-sdk, follow the `ui-sdk` skill if it's installed, and read `packages/ui/node_modules/@ui-sdk/react/docs/llms.txt`.
+- To build a new component, also search `packages/ui/node_modules/@ui-sdk/react/docs/core.md` by heading (it's large, so grep for `^#` headings rather than reading it whole), and read `rendering.md` in the same folder.
