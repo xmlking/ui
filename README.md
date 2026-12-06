@@ -15,12 +15,12 @@ bunx shadcn@latest add xmlking/ui/text-field#v0.1.0    # one item, pinned to a r
 
 ## Repository
 
-| Path            | What it is                                                                                 |
-| --------------- | ------------------------------------------------------------------------------------------ |
-| `registry.json` | The registry manifest the shadcn CLI reads. Generated; commit it with the code             |
-| `packages/ui`   | The registry source (`src/`), demos, browser specs and the generator                       |
-| `apps/docs`     | The docs site (Fumapress on Astro): home page, docs, and the live demos in `src/examples/` |
-| `apps/web`      | A TanStack Start app: one form using every field, with server-side checks                  |
+| Path            | What it is                                                                                      |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| `registry.json` | The registry manifest the shadcn CLI reads. Generated; commit it with the code                  |
+| `packages/ui`   | The registry source (`src/`), demos, browser specs and the generator                            |
+| `apps/docs`     | The docs site (Fumapress on Astro): home page, docs, and the live demos in `src/examples/`      |
+| `apps/web`      | A TanStack Start app: a form using every field, and the auth suite on a real Better Auth server |
 
 ## Development
 
@@ -35,6 +35,8 @@ vp check                                 # format, lint, typecheck
 vp run @xmlking/ui#registry:generate     # rewrite registry.json after changing a suite
 vp run ready                             # all checks, the registry check and both app builds
 ```
+
+`apps/web` runs Better Auth on SQLite (Node's built-in `node:sqlite`, in `apps/web/.data/`), with every auth plugin. Emails go to a development mailbox at <http://localhost:3000/mail> instead of being sent. Copy `apps/web/.env.example` to `apps/web/.env` to set its variables: GitHub sign in shows up when `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are set, and production needs `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`.
 
 The docs deploy to GitHub Pages at <https://xmlking.github.io/ui/> when you run the **Deploy Docs** workflow from the Actions tab (Settings → Pages → Source must be "GitHub Actions"). It builds with `SITE_URL` and `DOCS_BASE_PATH` taken from the Pages settings, so the site moves to the root by itself if you add a custom domain.
 

@@ -1,4 +1,4 @@
-import { notFound, useRouterState } from "@tanstack/react-router";
+import { notFound } from "@tanstack/react-router";
 import { cn } from "cn";
 import type * as React from "react";
 
@@ -48,7 +48,6 @@ export function SettingsView({ tab, className }: { tab: string; className?: stri
   const { settings: text } = useLocalization();
   const paths = useAuthPaths();
   const session = useSession();
-  const href = useRouterState({ select: (state) => state.location.href });
 
   if (!isSettingsTab(tab)) throw notFound();
   if (session.isPending) {
@@ -56,7 +55,9 @@ export function SettingsView({ tab, className }: { tab: string; className?: stri
   }
   const user = session.data?.user;
   if (!user) {
-    return <RouterRedirect href={`${paths.signIn}?${new URLSearchParams({ redirect: href })}`} />;
+    // From the tab, not the live location: that may already be the next page.
+    const redirect = paths.settingsTab(tab);
+    return <RouterRedirect href={`${paths.signIn}?${new URLSearchParams({ redirect })}`} />;
   }
 
   const pluginCards: React.ReactNode[] = plugins.flatMap((plugin) =>

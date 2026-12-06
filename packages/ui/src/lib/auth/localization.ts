@@ -97,7 +97,7 @@ export const defaultLocalization = {
     newEmail: "New email",
     submit: "Change email",
     sameEmail: "That's already your email.",
-    sent: "Check {email} to confirm the change.",
+    sent: "Check your inbox to confirm the change.",
     changed: "Email changed.",
   },
   passwordCard: {

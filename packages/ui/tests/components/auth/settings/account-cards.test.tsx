@@ -44,7 +44,7 @@ describe("ChangeEmailCard", () => {
     await screen.getByRole("button", { name: "Change email" }).click();
 
     await expect
-      .element(toasts().getByText("Check ada@analytical.example to confirm the change."))
+      .element(toasts().getByText("Check your inbox to confirm the change."))
       .toBeVisible();
     expect(fake.lastToken("ada@analytical.example", "change-email")).toBeDefined();
     await expect.element(screen.getByLabelText("New email")).toHaveValue("");

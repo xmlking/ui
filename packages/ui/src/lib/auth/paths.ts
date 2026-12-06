@@ -36,10 +36,14 @@ export function useSearchParam(name: string) {
   });
 }
 
-/** Where to go after signing in: the URL's `redirect` param, else `redirectTo`. */
+/**
+ * Where to go after signing in: the URL's `redirect` param, else `redirectTo`. A redirect back
+ * into the auth views is ignored: signing in to land on sign in again goes nowhere.
+ */
 export function useRedirectTo() {
-  const { redirectTo } = useAuth();
-  return safeRedirect(useSearchParam("redirect"), redirectTo);
+  const { basePath, redirectTo } = useAuth();
+  const redirect = safeRedirect(useSearchParam("redirect"), redirectTo);
+  return redirect === basePath || redirect.startsWith(`${basePath}/`) ? redirectTo : redirect;
 }
 
 /**

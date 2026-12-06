@@ -25,7 +25,7 @@ Signed in, it shows the user's avatar, name and email, and the menu has Settings
 | `align`    | `"start" \| "center" \| "end"` | `"end"`     |
 | `children` | Extra `DropdownMenuItem`s      |             |
 
-`size="icon"` shows only the avatar, named after the user for screen readers.
+`size="icon"` shows only the avatar, named after the user for screen readers. The demo above shows both sizes.
 
 Sign out drops every cached auth query, so nothing of the old user lingers, and goes to sign in. For a "Sign out" link, point it at `/auth/sign-out`, or call `useSignOut()` from `components/auth/sign-out`.
 

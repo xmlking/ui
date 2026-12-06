@@ -1,4 +1,12 @@
-import { ArrowRightIcon, BlocksIcon, KeyRoundIcon, TextCursorInputIcon } from "lucide-react";
+import {
+  AppWindowIcon,
+  ArrowRightIcon,
+  BlocksIcon,
+  FingerprintIcon,
+  KeyRoundIcon,
+  SettingsIcon,
+  TextCursorInputIcon,
+} from "lucide-react";
 import type * as React from "react";
 
 // Custom pages render outside the docs' React providers: plain links, prefixed with the base.
@@ -32,8 +40,32 @@ const suites: {
     href: `${base}/docs/auth`,
     icon: <KeyRoundIcon />,
     description:
-      "Better Auth views on TanStack Query, Form and Table: sign in, sign up, password reset, settings.",
+      "Better Auth views on TanStack Query and Router: sign in, sign up, password reset, email verification and the user menu.",
     install: "xmlking/ui/auth",
+  },
+  {
+    name: "Auth Settings",
+    href: `${base}/docs/auth/settings`,
+    icon: <SettingsIcon />,
+    description:
+      "Account and security tabs: name, email, password, signed-in devices in a TanStack Table, connected accounts.",
+    install: "xmlking/ui/auth-settings",
+  },
+  {
+    name: "Auth Plugins",
+    href: `${base}/docs/auth/magic-link`,
+    icon: <FingerprintIcon />,
+    description:
+      "One item per Better Auth plugin: magic link, email OTP, username, passkey and two-factor with a QR code.",
+    install: "xmlking/ui/auth-passkey",
+  },
+  {
+    name: "Example app",
+    href: "https://github.com/xmlking/ui/tree/main/apps/web",
+    icon: <AppWindowIcon />,
+    description:
+      "A TanStack Start app with every form field and the auth suite on a real Better Auth server, on SQLite.",
+    install: "vp run web#dev",
   },
 ];
 
@@ -47,8 +79,9 @@ export function Hero() {
         Component suites for shadcn, built on UI SDK
       </h1>
       <p className="max-w-2xl text-lg text-pretty text-fd-muted-foreground">
-        Forms and auth. Installed into your project with <code>shadcn add</code>, styled by your{" "}
-        <code>ui-sdk-*</code> style and theme, and yours to change.
+        Form fields, primitives and a Better Auth UI. Installed into your project with{" "}
+        <code>shadcn add</code>, styled by your <code>ui-sdk-*</code> style and theme, and yours to
+        change.
       </p>
       <pre className="rounded-lg border bg-fd-card px-4 py-2.5 font-mono text-sm">
         <span className="text-fd-muted-foreground">$ </span>bunx shadcn@latest add

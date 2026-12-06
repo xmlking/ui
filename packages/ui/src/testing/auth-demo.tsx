@@ -117,10 +117,13 @@ export function AuthDemo({
   path,
   fake,
   plugins,
+  home,
   ...config
 }: Partial<Omit<AuthConfig, "client" | "plugins">> & {
   path: string;
   fake?: FakeAuthOptions;
+  /** What signed-in users land on, instead of the default UserButton page. */
+  home?: React.ReactNode;
   /** The plugins, made from the demo's fake client. */
   plugins?: (client: FakeAuthClient) => AuthPlugin[];
 }) {
@@ -157,7 +160,11 @@ export function AuthDemo({
         },
         notFoundComponent: () => <p className="text-sm">No such tab.</p>,
       }),
-      createRoute({ getParentRoute: () => rootRoute, path: "$", component: Home }),
+      createRoute({
+        getParentRoute: () => rootRoute,
+        path: "$",
+        component: home === undefined ? Home : () => home,
+      }),
     ]);
     return {
       queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }),

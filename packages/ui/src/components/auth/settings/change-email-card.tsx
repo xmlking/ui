@@ -15,9 +15,9 @@ import { absoluteURL, useAuthPaths } from "@/registry/ui-sdk/lib/auth/paths";
 import { authKeys, useAuthMutation } from "@/registry/ui-sdk/lib/auth/queries";
 
 /**
- * Changes the sign-in email. better-auth changes an unverified email at once and otherwise
- * emails a confirmation link, so the toast says which happened. The server needs
- * `user.changeEmail.enabled`.
+ * Changes the sign-in email. better-auth changes an unverified email at once (with
+ * `updateEmailWithoutVerification`) and otherwise emails a confirmation link, so the toast says
+ * which happened. The server needs `user.changeEmail.enabled`.
  */
 export function ChangeEmailCard({ user }: { user: User }) {
   const { emailCard: text } = useLocalization();

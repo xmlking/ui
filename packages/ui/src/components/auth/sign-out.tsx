@@ -19,9 +19,11 @@ export function useSignOut() {
   return useAuthMutation((client) => client.signOut(), {
     invalidates: [],
     onSuccess: async () => {
+      // Leave first: a page that needs a session, like settings, would otherwise see it go and
+      // send the user to sign in itself, racing this navigation.
+      await navigate({ href: paths.signIn, replace: true });
       queryClient.removeQueries({ queryKey: authKeys.all });
       queryClient.setQueryData(authKeys.session(), null);
-      await navigate({ href: paths.signIn, replace: true });
     },
   });
 }

@@ -99,6 +99,10 @@ export const Route = createFileRoute("/_app")({
 
 Use `fetchQuery`, not `ensureQueryData`: signing in and out marks the session stale, and `fetchQuery` refetches a stale session where `ensureQueryData` would return the old one. The views only follow a `redirect` that's a path on your site, never another origin.
 
+## Example app
+
+[`apps/web`](https://github.com/xmlking/ui/tree/main/apps/web) wires all of it to a real Better Auth server on SQLite, with every plugin: the [server config](https://github.com/xmlking/ui/blob/main/apps/web/src/features/auth/auth.server.ts), the [client and plugins](https://github.com/xmlking/ui/blob/main/apps/web/src/lib/auth-client.ts), and the [auth](https://github.com/xmlking/ui/blob/main/apps/web/src/routes/auth/%24view.tsx) and [settings](https://github.com/xmlking/ui/blob/main/apps/web/src/routes/settings/%24tab.tsx) routes, whose `beforeLoad` reads the session on the server. Run it with `vp run web#dev`.
+
 ## Session and mutations
 
 `useSession()` is a TanStack query for the signed-in user, `null` when signed out. `useAuthMutation` turns any better-auth call into a mutation that throws its error, refetches the auth queries when it succeeds, and toasts the result:

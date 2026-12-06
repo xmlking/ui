@@ -39,3 +39,6 @@ dist-ssr
 .astro/
 .tanstack/
 .vitest/
+
+# Local databases (apps/web keeps its SQLite file here)
+.data

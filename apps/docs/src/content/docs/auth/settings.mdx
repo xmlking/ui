@@ -41,7 +41,7 @@ Each card is also exported on its own, like `<SessionsCard />`, to compose your 
 
 ## Cards
 
-- **Email** needs `user.changeEmail.enabled` on the server. better-auth changes an unverified email at once and otherwise emails a confirmation link to the new address; the toast says which happened.
+- **Email** needs `user.changeEmail.enabled` on the server. With `updateEmailWithoutVerification`, an unverified email changes at once; otherwise better-auth emails a link to confirm the change, through `sendChangeEmailConfirmation`, and the toast says which happened.
 - **Password** asks for the current one and signs out other devices unless the user unticks it. An account made with a social provider has no password; the card offers to email a link to set one, through better-auth's password reset.
 - **Sessions** lists the devices signed in, as "Firefox on Linux", most recently active first, in a [TanStack Table](https://tanstack.com/table). Each other device can be signed out, or all of them at once. This device signs out from the user menu.
 - **Connected accounts** shows the `socialProviders`, and only when there are some. better-auth won't disconnect the last way to sign in, and the card says why.

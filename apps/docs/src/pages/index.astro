@@ -1,6 +1,7 @@
 ---
 import HomeLayout from "@fumapress/astro/components/HomeLayout.astro";
 
+import SignInDemo from "#examples/auth/sign-in-demo";
 import FormDemo from "#examples/form/form-demo";
 
 import { Hero, Suites } from "#components/home";
@@ -15,17 +16,46 @@ import { Hero, Suites } from "#components/home";
     <Suites />
     <section class="grid items-start gap-8 py-8 md:grid-cols-[1fr_28rem]">
       <div class="flex flex-col gap-3 md:sticky md:top-24">
-        <h2 class="text-2xl font-semibold tracking-tight">Try it</h2>
+        <h2 class="text-2xl font-semibold tracking-tight">Fill in a form</h2>
         <p class="text-fd-muted-foreground">
-          A form from the suite: a Zod schema, errors once a field is touched, a summary on submit,
-          and the submitted values. Every field is one <code>shadcn add</code> away.
+          Press <strong>Join</strong> with the form empty: each field says what's wrong, and a
+          summary above the button lists it all. Fix a field and its error goes away. Submit a
+          valid form to see the values it sends.
+        </p>
+        <p class="text-fd-muted-foreground">
+          One Zod schema checks all of it, and every field is one <code>shadcn add</code> away.
         </p>
         <a class="text-sm font-medium underline underline-offset-4" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/docs/form`}>
-          See every field
+          See all 20 fields
         </a>
       </div>
       <div class="rounded-xl border bg-background p-6 text-foreground">
         <FormDemo client:load />
+      </div>
+    </section>
+    <section class="grid items-start gap-8 py-8 md:grid-cols-[1fr_28rem]">
+      <div class="flex flex-col gap-3 md:sticky md:top-24">
+        <h2 class="text-2xl font-semibold tracking-tight">Sign in, for real</h2>
+        <p class="text-fd-muted-foreground">
+          The auth views, running on an in-memory stand-in for Better Auth: nothing is sent
+          anywhere. Sign in with this account:
+        </p>
+        <dl class="grid w-fit grid-cols-[auto_auto] gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-sm">
+          <dt class="text-fd-muted-foreground">Email</dt>
+          <dd><code>ada@example.com</code></dd>
+          <dt class="text-fd-muted-foreground">Password</dt>
+          <dd><code>analytical-engine</code></dd>
+        </dl>
+        <p class="text-fd-muted-foreground">
+          Then try a wrong password, or follow "Forgot your password?" and open the reset link from
+          the inbox under the card.
+        </p>
+        <a class="text-sm font-medium underline underline-offset-4" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/docs/auth`}>
+          See the auth suite
+        </a>
+      </div>
+      <div class="rounded-xl border bg-background p-6 text-foreground">
+        <SignInDemo client:load />
       </div>
     </section>
   </main>
