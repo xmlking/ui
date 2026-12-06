@@ -1,0 +1,104 @@
+---
+title: Emails
+description: react-email templates for every email the auth server sends, in one look you can rebrand.
+---
+
+<ComponentPreview name="emails" />
+
+## Installation
+
+<InstallCommand items="auth-emails" />
+
+It installs `components/auth/emails/` and needs nothing else from the auth suite, so it works with any Better Auth server.
+
+| Template                 | For                                                                      | Lasts, by default |
+| ------------------------ | ------------------------------------------------------------------------ | ----------------- |
+| `EmailVerificationEmail` | `emailVerification.sendVerificationEmail`                                | 1 hour            |
+| `ResetPasswordEmail`     | `emailAndPassword.sendResetPassword`                                     | 1 hour            |
+| `MagicLinkEmail`         | the magic link plugin's `sendMagicLink`                                  | 5 minutes         |
+| `OtpEmail`               | email OTP's `sendVerificationOTP`, and two-factor's `otpOptions.sendOTP` | 5 minutes         |
+| `EmailChangeEmail`       | `user.changeEmail.sendChangeEmailConfirmation`                           | 1 hour            |
+| `PasswordChangedEmail`   | `emailAndPassword.onPasswordReset`, or your own hook                     |                   |
+| `NewSignInEmail`         | `databaseHooks.session.create.after`                                     |                   |
+
+The defaults match better-auth's; pass `expiresInMinutes` if you change its `expiresIn`.
+
+## Usage
+
+Render a template with `render()` from `react-email`, once as HTML and once as plain text, and send both. Each template's text, its subject included, is in a `…Text` object:
+
+```tsx title="src/lib/auth.server.tsx"
+import { magicLink } from "better-auth/plugins";
+import { render } from "react-email";
+import { fill } from "@/components/auth/emails/email-layout";
+import { MagicLinkEmail, magicLinkText } from "@/components/auth/emails/magic-link";
+import { email } from "@/lib/email.server";
+
+const brand = { name: "Acme", url: "https://acme.example", accent: "#0ea5e9" };
+
+magicLink({
+  sendMagicLink: async ({ email: to, url }, ctx) => {
+    const message = (
+      <MagicLinkEmail
+        brand={brand}
+        email={to}
+        request={{
+          ip: ctx?.request?.headers.get("x-forwarded-for") ?? undefined,
+          time: new Date(),
+        }}
+        url={url}
+      />
+    );
+    await email.send({
+      from: "Acme <auth@acme.example>",
+      to,
+      subject: fill(magicLinkText.subject, { app: brand.name }),
+      html: await render(message),
+      text: await render(message, { plainText: true }),
+    });
+  },
+});
+```
+
+## Send with Email SDK
+
+The templates make HTML, so any provider can send them. We recommend [Email SDK](https://email-sdk.dev): one client and one message shape for 27 providers, Resend, Postmark, Amazon SES, SendGrid, Mailgun and SMTP among them, so changing provider later is one import, not a rewrite of every email.
+
+```ts title="src/lib/email.server.ts"
+import { createEmailClient } from "@opencoredev/email-sdk";
+import { resend } from "@opencoredev/email-sdk/resend";
+
+export const email = createEmailClient({
+  adapters: [resend({ apiKey: process.env.RESEND_API_KEY! })],
+});
+```
+
+It also covers the parts around sending that auth emails need:
+
+- **Development and tests without sending.** `memoryAdapter()` from `@opencoredev/email-sdk/testing` keeps every message instead of sending it, so you can read sign-in links and codes in a page or assert on them in a test. Point `smtp()` at a local [Mailpit](https://mailpit.axllent.org/) to see the real message as a mail app would.
+- **A backup provider.** `fallback` sends through a second adapter when the first rejects a message before accepting it, so a provider outage doesn't lock people out of sign in. Pair adapters that [support the same fields](https://email-sdk.dev/docs/adapters/field-support).
+- **Errors you can act on.** A failure says whether the message wasn't sent or might have been, so you retry only what's safe to retry.
+
+Email SDK sends anonymous usage telemetry unless you pass `telemetry: false` or set `EMAIL_SDK_TELEMETRY=0`. It runs on the server only, on Node.js 20+ or Bun.
+
+The [example app](https://github.com/xmlking/ui/blob/main/apps/web/src/features/auth/mailbox.server.ts) sends all seven templates this way: through Resend or any SMTP server when you set one in its `.env`, else through the memory adapter, which its development Mailbox reads.
+
+## Branding
+
+Every template takes a `brand`: your `name`, the `url` the header and footer link to, the `accent` of buttons and the stripe under the header, and a `logoUrl`. Without a logo the header draws the four-square mark in your accent, in table cells, so it shows even when the mail app blocks images. To brand them once, change `defaultBrand` in `email-layout.tsx`.
+
+## The details panel
+
+Pass `request` with what you know about who asked, `device`, `location`, `ip` and `time`, and the email lists it under "Requested from", so someone who didn't ask can tell. Rows without a value are left out, and with no `request` there's no panel.
+
+`device` is a name like "Chrome on macOS", not a raw user agent: `describeDevice()` from the [settings](/docs/auth/settings) item makes one. `location` needs a geo-IP lookup of your own.
+
+`PasswordChangedEmail` and `NewSignInEmail` are alerts, not requests: their header and stripe are amber instead of your accent.
+
+## Text
+
+Override any string with `text`, like `text={{ title: "Welcome back" }}`. Placeholders such as `{app}`, `{email}` and `{duration}` are filled in; `fill()` does the same for the subject.
+
+## Email clients
+
+The templates use tables and inline styles only, the parts of HTML every mail app agrees on, including Outlook and Gmail. Each has a plain link under its button, for clients that strip buttons, and `PreviewProps` for the react-email preview server.

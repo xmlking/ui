@@ -319,6 +319,58 @@
       ]
     },
     {
+      "name": "auth-emails",
+      "type": "registry:component",
+      "title": "Auth Emails",
+      "description": "react-email templates for every email the auth suite's server sends: verify email, reset password, magic link, one-time code, email change, plus password-changed and new sign-in alerts. One brand object restyles them all.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "react-email@6.11.17"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/auth/emails/email-layout.tsx",
+          "type": "registry:component",
+          "target": "components/auth/emails/email-layout.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/emails/email-verification.tsx",
+          "type": "registry:component",
+          "target": "components/auth/emails/email-verification.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/emails/reset-password.tsx",
+          "type": "registry:component",
+          "target": "components/auth/emails/reset-password.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/emails/magic-link.tsx",
+          "type": "registry:component",
+          "target": "components/auth/emails/magic-link.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/emails/otp.tsx",
+          "type": "registry:component",
+          "target": "components/auth/emails/otp.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/emails/email-change.tsx",
+          "type": "registry:component",
+          "target": "components/auth/emails/email-change.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/emails/password-changed.tsx",
+          "type": "registry:component",
+          "target": "components/auth/emails/password-changed.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/emails/new-sign-in.tsx",
+          "type": "registry:component",
+          "target": "components/auth/emails/new-sign-in.tsx"
+        }
+      ]
+    },
+    {
       "name": "auth-two-factor",
       "type": "registry:component",
       "title": "Auth Two-Factor",

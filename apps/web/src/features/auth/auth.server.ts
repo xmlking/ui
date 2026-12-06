@@ -7,7 +7,7 @@ import { getMigrations } from "better-auth/db/migration";
 import { emailOTP, magicLink, twoFactor, username } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 
-import { deliver } from "./mailbox.server";
+import { emails } from "./emails.server";
 
 // Neither Node nor Vite puts .env into process.env for server code; see .env.example.
 if (existsSync(".env")) process.loadEnvFile(".env");
@@ -33,41 +33,73 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
-    sendResetPassword: async ({ user, url }) =>
-      deliver({ to: user.email, subject: "Reset your password", url }),
+    sendResetPassword: ({ user, url }, request) =>
+      emails.resetPassword({ email: user.email, url }, request),
+    onPasswordReset: ({ user }, request) => emails.passwordChanged({ email: user.email }, request),
   },
   emailVerification: {
     sendOnSignUp: true,
     autoSignInAfterVerification: true,
-    sendVerificationEmail: async ({ user, url }) =>
-      deliver({ to: user.email, subject: "Verify your email", url }),
+    sendVerificationEmail: ({ user, url }) =>
+      emails.verifyEmail({ email: user.email, name: user.name, url }),
   },
   user: {
     changeEmail: {
       enabled: true,
       // A verified user confirms from their current address, then verifies the new one.
-      sendChangeEmailConfirmation: async ({ user, url }) =>
-        deliver({ to: user.email, subject: "Confirm your email change", url }),
+      sendChangeEmailConfirmation: ({ user, newEmail, url }, request) =>
+        emails.emailChange({ currentEmail: user.email, newEmail, url }, request),
       updateEmailWithoutVerification: true,
     },
   },
   socialProviders: github ? { github } : {},
   account: { accountLinking: { enabled: true } },
+  databaseHooks: {
+    session: {
+      create: {
+        // A new-device alert: not for the first session (the sign-up), nor a device that
+        // already has one. Signing out deletes a session, so a device can count as new again.
+        after: async (session, context) => {
+          if (!context) return;
+          const { internalAdapter } = context.context;
+          const others = (await internalAdapter.listSessions(session.userId)).filter(
+            ({ id }) => id !== session.id,
+          );
+          if (
+            others.length === 0 ||
+            others.some(({ userAgent }) => userAgent === session.userAgent)
+          ) {
+            return;
+          }
+          const user = await internalAdapter.findUserById(session.userId);
+          if (user) {
+            await emails.newSignIn({
+              email: user.email,
+              userAgent: session.userAgent,
+              ip: session.ipAddress,
+            });
+          }
+        },
+      },
+    },
+  },
   plugins: [
     username(),
     magicLink({
-      sendMagicLink: async ({ email, url }) =>
-        deliver({ to: email, subject: "Your sign-in link", url }),
+      sendMagicLink: ({ email, url }, ctx) => emails.magicLink({ email, url }, ctx?.request),
     }),
     emailOTP({
-      sendVerificationOTP: async ({ email, otp }) =>
-        deliver({ to: email, subject: "Your sign-in code", code: otp }),
+      sendVerificationOTP: ({ email, otp, type }, ctx) =>
+        emails.otp({ email, code: otp, purpose: type, minutes: 5 }, ctx?.request),
     }),
     twoFactor({
       issuer: "xmlking/ui",
       otpOptions: {
-        sendOTP: async ({ user, otp }) =>
-          deliver({ to: user.email, subject: "Your two-factor code", code: otp }),
+        sendOTP: ({ user, otp }, ctx) =>
+          emails.otp(
+            { email: user.email, code: otp, purpose: "two-factor", minutes: 3 },
+            ctx?.request,
+          ),
       },
     }),
     passkey({ rpID: new URL(baseURL).hostname, rpName: "xmlking/ui example", origin: baseURL }),

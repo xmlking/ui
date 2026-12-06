@@ -73,6 +73,21 @@ export default defineSuite({
         "Passkeys, for @better-auth/passkey: a sign-in button in browsers that support them and a settings card to add and remove them.",
       files: ["passkey/passkey.tsx", "passkey/passkeys-card.tsx", "passkey/passkey-client.ts"],
     },
+    "auth-emails": {
+      title: "Auth Emails",
+      description:
+        "react-email templates for every email the auth suite's server sends: verify email, reset password, magic link, one-time code, email change, plus password-changed and new sign-in alerts. One brand object restyles them all.",
+      files: [
+        "emails/email-layout.tsx",
+        "emails/email-verification.tsx",
+        "emails/reset-password.tsx",
+        "emails/magic-link.tsx",
+        "emails/otp.tsx",
+        "emails/email-change.tsx",
+        "emails/password-changed.tsx",
+        "emails/new-sign-in.tsx",
+      ],
+    },
     "auth-two-factor": {
       title: "Auth Two-Factor",
       description:
