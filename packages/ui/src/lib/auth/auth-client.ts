@@ -47,6 +47,7 @@ export type AuthClient = {
   requestPasswordReset: Call<{ email: string; redirectTo?: string }>;
   resetPassword: Call<{ newPassword: string; token: string }>;
   sendVerificationEmail: Call<{ email: string; callbackURL?: string }>;
+  /** Also takes the server's `user.additionalFields`, by name. */
   updateUser: Call<{ name?: string; image?: string | null }>;
   changeEmail: Call<{ newEmail: string; callbackURL?: string }>;
   changePassword: Call<{
@@ -60,6 +61,14 @@ export type AuthClient = {
   listAccounts(): Promise<AuthResult<LinkedAccount[]>>;
   linkSocial: Call<{ provider: string; callbackURL?: string }, { redirect: boolean; url?: string }>;
   unlinkAccount: Call<{ accountId: string }>;
+  /**
+   * Needs `user.deleteUser.enabled`. Without a password, the session must be fresh. With
+   * `sendDeleteAccountVerification`, it emails a link and says so in `message`.
+   */
+  deleteUser: Call<
+    { password?: string; callbackURL?: string; token?: string },
+    { success: boolean; message: string }
+  >;
 };
 
 export type { Session, User };

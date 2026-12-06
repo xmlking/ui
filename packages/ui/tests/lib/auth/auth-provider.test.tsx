@@ -45,6 +45,7 @@ describe("AuthProvider", () => {
         requireEmailVerification: false,
         minPasswordLength: 8,
         maxPasswordLength: 128,
+        strengthMeter: false,
       },
     });
   });

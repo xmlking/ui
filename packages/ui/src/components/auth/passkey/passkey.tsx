@@ -41,15 +41,49 @@ function PasskeyButton({ client }: { client: PasskeyClient }) {
   );
 }
 
+/** Confirms it's the user with a passkey, before a change that needs a fresh session. */
+function PasskeyConfirm({
+  client,
+  onConfirmed,
+}: {
+  client: PasskeyClient;
+  onConfirmed: () => void;
+}) {
+  const text = useLocalization("passkey", passkeyText);
+  const supported = usePasskeySupport();
+  // A passkey sign in starts a new session, which is fresh.
+  const confirm = useAuthMutation(() => client.signIn.passkey(), { onSuccess: onConfirmed });
+  if (!supported) return null;
+  return (
+    <Button
+      aria-busy={confirm.isPending || undefined}
+      disabled={confirm.isPending}
+      onClick={() => confirm.mutate()}
+      type="button"
+      variant="outline"
+    >
+      {confirm.isPending ? (
+        <Spinner data-icon="inline-start" />
+      ) : (
+        <FingerprintIcon aria-hidden="true" />
+      )}
+      {text.confirm}
+    </Button>
+  );
+}
+
 /**
  * Passkeys: a sign-in button, in browsers that support them, and a Passkeys card on the
- * security tab to add and remove them. Pass the client created with `passkeyClient()` from
+ * security tab to add and remove them, and a way to confirm it's you before a sensitive change. Pass the client created with `passkeyClient()` from
  * @better-auth/passkey/client.
  */
 export function passkeyPlugin(client: PasskeyClient) {
   return defineAuthPlugin({
     id: "passkey",
     signInMethods: [() => <PasskeyButton client={client} />],
+    reauthenticateMethods: [
+      ({ onConfirmed }) => <PasskeyConfirm client={client} onConfirmed={onConfirmed} />,
+    ],
     settings: [{ tab: "security", component: () => <PasskeysCard client={client} /> }],
   });
 }

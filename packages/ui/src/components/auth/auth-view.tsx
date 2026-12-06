@@ -2,6 +2,8 @@ import { notFound } from "@tanstack/react-router";
 import type * as React from "react";
 
 import { RouterRedirect } from "@/registry/ui-sdk/components/auth/auth-card";
+import { AuthRedirect } from "@/registry/ui-sdk/components/auth/auth-redirect";
+import { AuthCallback, AuthError } from "@/registry/ui-sdk/components/auth/auth-result";
 import { ForgotPassword } from "@/registry/ui-sdk/components/auth/forgot-password";
 import { ResetPassword } from "@/registry/ui-sdk/components/auth/reset-password";
 import { SignIn } from "@/registry/ui-sdk/components/auth/sign-in";
@@ -18,6 +20,9 @@ const views: Record<string, React.ComponentType<{ className?: string }>> = {
   [authViewPaths.resetPassword]: ResetPassword,
   [authViewPaths.verifyEmail]: VerifyEmail,
   [authViewPaths.signOut]: SignOut,
+  [authViewPaths.error]: AuthError,
+  [authViewPaths.callback]: AuthCallback,
+  [authViewPaths.redirect]: AuthRedirect,
 };
 
 const passwordViews = new Set<string>([

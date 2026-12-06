@@ -10,9 +10,12 @@ import {
   useFormContext,
 } from "@/registry/ui-sdk/components/form/context";
 import { FormWrapper } from "@/registry/ui-sdk/components/form/form-wrapper";
+import { NumberField } from "@/registry/ui-sdk/components/form/number-field";
 import { PasswordField } from "@/registry/ui-sdk/components/form/password-field";
+import { SelectField } from "@/registry/ui-sdk/components/form/select-field";
 import { SubmitButton } from "@/registry/ui-sdk/components/form/submit-button";
 import { TextField } from "@/registry/ui-sdk/components/form/text-field";
+import { PasswordStrengthMeter } from "@/registry/ui-sdk/components/auth/password-strength";
 import { useAuth, useLocalization } from "@/registry/ui-sdk/lib/auth/auth-provider";
 import { errorMessage, isAuthError } from "@/registry/ui-sdk/lib/auth/errors";
 import { format } from "@/registry/ui-sdk/lib/auth/localization";
@@ -34,6 +37,16 @@ export function FormError() {
   );
 }
 
+/** The strength of the new password in the form's field `name`, when the meter is on. */
+export function PasswordStrength({ name }: { name: string }) {
+  const form = useFormContext();
+  return (
+    <form.Subscribe selector={(state) => (state.values as Record<string, unknown>)[name]}>
+      {(value) => <PasswordStrengthMeter password={typeof value === "string" ? value : ""} />}
+    </form.Subscribe>
+  );
+}
+
 /**
  * The auth views' own form hook, with only the fields they use, so they work whichever fields
  * the app registers in its use-app-form.tsx.
@@ -41,8 +54,8 @@ export function FormError() {
 export const { useAppForm: useAuthForm } = createFormHook({
   fieldContext,
   formContext,
-  fieldComponents: { CheckboxField, PasswordField, TextField },
-  formComponents: { FormError, FormWrapper, SubmitButton },
+  fieldComponents: { CheckboxField, NumberField, PasswordField, SelectField, TextField },
+  formComponents: { FormError, FormWrapper, PasswordStrength, SubmitButton },
 });
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

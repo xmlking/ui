@@ -1,6 +1,11 @@
 import { render } from "react-email";
 import { describe, expect, it } from "vite-plus/test";
 
+import {
+  DeleteAccountEmail,
+  deleteAccountText,
+} from "@/registry/ui-sdk/components/auth/emails/delete-account";
+import { EmailChangedEmail } from "@/registry/ui-sdk/components/auth/emails/email-changed";
 import { duration, fill } from "@/registry/ui-sdk/components/auth/emails/email-layout";
 import { MagicLinkEmail, magicLinkText } from "@/registry/ui-sdk/components/auth/emails/magic-link";
 import { NewSignInEmail } from "@/registry/ui-sdk/components/auth/emails/new-sign-in";
@@ -87,6 +92,32 @@ describe("auth emails", () => {
     expect(html).toContain("#f59e0b");
     expect(text(html)).toContain("New sign-in to your account");
     expect(text(html)).toContain("ada@example.com");
+  });
+
+  it("tells the old address its email changed, from and to, as a security alert", async () => {
+    const html = await render(
+      <EmailChangedEmail
+        newEmail="ada@analytical.engine"
+        oldEmail="ada@example.com"
+        secureUrl="https://x.example/auth/forgot-password"
+      />,
+    );
+    expect(html).toContain("#f59e0b");
+    expect(text(html)).toContain("Your email was changed");
+    expect(text(html)).toContain("ada@example.com");
+    expect(text(html)).toContain("ada@analytical.engine");
+    expect(html).toContain("https://x.example/auth/forgot-password");
+  });
+
+  it("confirms deleting an account, with how long the link lasts", async () => {
+    const url = "https://x.example/api/auth/delete-user/callback?token=7f3a";
+    const html = await render(<DeleteAccountEmail email="ada@example.com" url={url} />);
+    expect(text(html)).toContain("Delete your account?");
+    expect(text(html)).toContain("Expires in 24 hours");
+    expect(html.split(url.replace("&", "&amp;")).length - 1).toBeGreaterThanOrEqual(2);
+    expect(fill(deleteAccountText.subject, { app: "Acme" })).toBe(
+      "Confirm deleting your Acme account",
+    );
   });
 
   it("says how long things last in words", () => {

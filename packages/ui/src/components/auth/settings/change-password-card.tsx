@@ -76,6 +76,7 @@ function ChangePasswordForm() {
               <field.PasswordField autoComplete="new-password" label={text.newPassword} />
             )}
           </form.AppField>
+          <form.PasswordStrength name="newPassword" />
           <form.AppField name="revokeOtherSessions">
             {(field) => <field.CheckboxField label={text.revokeOtherSessions} />}
           </form.AppField>

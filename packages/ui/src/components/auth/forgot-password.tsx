@@ -5,6 +5,7 @@ import { Button } from "@/registry/ui-sdk/components/ui/button";
 import { Spinner } from "@/registry/ui-sdk/components/ui/spinner";
 
 import { AuthCard, AuthLink } from "@/registry/ui-sdk/components/auth/auth-card";
+import { OpenInboxButton } from "@/registry/ui-sdk/components/auth/open-inbox-button";
 import {
   fieldErrors,
   useAuthForm,
@@ -75,6 +76,7 @@ export function ForgotPassword({ className }: { className?: string }) {
         footer={backToSignIn}
         title={text.sentTitle}
       >
+        <OpenInboxButton email={sentTo} />
         <Button
           aria-busy={request.isPending || undefined}
           disabled={request.isPending || cooldown.remaining > 0}

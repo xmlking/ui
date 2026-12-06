@@ -88,6 +88,7 @@ export function ResetPassword({ className }: { className?: string }) {
               <field.PasswordField autoComplete="new-password" label={text.newPassword} />
             )}
           </form.AppField>
+          <form.PasswordStrength name="password" />
           <form.FormError />
           <form.SubmitButton className="w-full">{text.submit}</form.SubmitButton>
         </form.FormWrapper>

@@ -36,17 +36,21 @@ function RootComponent() {
 }
 ```
 
-| Prop               | Default       | What it's for                                                               |
-| ------------------ | ------------- | --------------------------------------------------------------------------- |
-| `client`           |               | The better-auth client, with the client plugins of the auth plugins you use |
-| `basePath`         | `"/auth"`     | Where the auth views are routed: `/auth/sign-in`, `/auth/sign-up`, …        |
-| `settingsPath`     | `"/settings"` | Where the settings views are routed                                         |
-| `redirectTo`       | `"/"`         | Where to go after signing in, unless the URL has `?redirect=`               |
-| `emailAndPassword` | enabled       | `rememberMe`, `forgotPassword`, `requireEmailVerification`, password limits |
-| `socialProviders`  | `[]`          | The providers configured on the server, like `["github", "google"]`         |
-| `plugins`          | `[]`          | Auth plugins, like passkey or two-factor                                    |
-| `localization`     | English       | Text overrides, see below                                                   |
-| `toaster`          | `true`        | Renders a `Toaster`; pass `false` if your app renders its own               |
+| Prop               | Default       | What it's for                                                                                            |
+| ------------------ | ------------- | -------------------------------------------------------------------------------------------------------- |
+| `client`           |               | The better-auth client, with the client plugins of the auth plugins you use                              |
+| `basePath`         | `"/auth"`     | Where the auth views are routed: `/auth/sign-in`, `/auth/sign-up`, …                                     |
+| `settingsPath`     | `"/settings"` | Where the settings views are routed                                                                      |
+| `redirectTo`       | `"/"`         | Where to go after signing in, unless the URL has `?redirect=`                                            |
+| `emailAndPassword` | enabled       | `rememberMe`, `forgotPassword`, `requireEmailVerification`, password limits, `strengthMeter`             |
+| `socialProviders`  | `[]`          | The providers configured on the server, like `["github", "google"]`                                      |
+| `plugins`          | `[]`          | Auth plugins, like passkey or two-factor                                                                 |
+| `additionalFields` | `[]`          | The server's `user.additionalFields`, at [sign up](/docs/auth/sign-up#additional-fields) and in settings |
+| `deleteUser`       | `false`       | A delete-account card; match `user.deleteUser.enabled`                                                   |
+| `avatar`           | data URLs     | `{ upload, delete, size }` for the avatar card, or `false` to hide it                                    |
+| `theme`            |               | `{ theme, setTheme }` from your theme provider, for Appearance and the menu                              |
+| `localization`     | English       | Text overrides, see below                                                                                |
+| `toaster`          | `true`        | Renders a `Toaster`; pass `false` if your app renders its own                                            |
 
 Set `emailAndPassword` to match your server's `emailAndPassword` options, so the forms check the same password lengths and show the same steps.
 
@@ -76,6 +80,16 @@ function AuthPage() {
 An unknown segment throws `notFound()`, which shows the route's `notFoundComponent`. You can also render a view on its own route, like `<SignIn />`.
 
 The views link to each other with plain paths under `basePath`, so they work whatever your route tree's types are.
+
+### Error, callback and redirect views
+
+Three more views take part in better-auth's redirects:
+
+- **`error`** explains better-auth's `?error=<code>`. Point `onAPIError.errorURL` at it, like `"/auth/error"`, to replace better-auth's own error page.
+- **`callback`** is where emailed links land: it refreshes the session and continues to its `redirect` param, or shows the `?error=` a link came back with. Sign up and email verification use it as their `callbackURL`; build one with `useAuthPaths().callbackTo("/dashboard")`.
+- **`redirect`** sends a signed-in user to its `redirect` param with a full page load, for a target outside the router, like an API route that reads the session cookie. A signed-out visitor signs in first and comes back.
+
+The check-your-email screens also link to the inbox, "Open Gmail", for Gmail, Outlook, Yahoo, iCloud and Proton addresses.
 
 ### Protecting routes
 

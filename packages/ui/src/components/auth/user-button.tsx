@@ -21,6 +21,7 @@ import {
 
 import { RouterLink } from "@/registry/ui-sdk/components/auth/auth-card";
 import { useSignOut } from "@/registry/ui-sdk/components/auth/sign-out";
+import { ThemeMenu } from "@/registry/ui-sdk/components/auth/theme-menu";
 import { UserAvatar } from "@/registry/ui-sdk/components/auth/user-avatar";
 import type { User } from "@/registry/ui-sdk/lib/auth/auth-client";
 import { useAuth, useLocalization } from "@/registry/ui-sdk/lib/auth/auth-provider";
@@ -37,7 +38,8 @@ function UserSummary({ user }: { user: User }) {
 }
 
 /**
- * The account menu: the signed-in user with Settings and Sign out, or Sign in and Sign up.
+ * The account menu: the signed-in user with Settings and Sign out, or Sign in and Sign up,
+ * plus a Theme submenu with `<AuthProvider theme>`.
  * `children` are extra menu items, like `<DropdownMenuItem>`s, placed after Settings.
  */
 export function UserButton({
@@ -99,6 +101,7 @@ export function UserButton({
               <SettingsIcon aria-hidden="true" />
               {text.settings}
             </DropdownMenuItem>
+            <ThemeMenu />
             {children}
             <DropdownMenuSeparator />
             {/* A promise keeps the item busy and the menu open until sign out finishes. */}
@@ -119,6 +122,7 @@ export function UserButton({
                 {text.signUp}
               </DropdownMenuItem>
             )}
+            <ThemeMenu />
             {children}
           </>
         )}

@@ -89,7 +89,8 @@ function RootLayout() {
   return (
     <AuthProvider
       client={authClient}
-      emailAndPassword={{ rememberMe: true }}
+      deleteUser
+      emailAndPassword={{ rememberMe: true, strengthMeter: true }}
       plugins={authPlugins}
       socialProviders={socialProviders}
     >

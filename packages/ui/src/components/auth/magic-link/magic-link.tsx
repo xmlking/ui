@@ -14,6 +14,7 @@ import {
   useAuthValidators,
   useSubmitError,
 } from "@/registry/ui-sdk/components/auth/auth-form";
+import { OpenInboxButton } from "@/registry/ui-sdk/components/auth/open-inbox-button";
 import type { MagicLinkClient } from "@/registry/ui-sdk/components/auth/magic-link/magic-link-client";
 import { useAuth, useLocalization } from "@/registry/ui-sdk/lib/auth/auth-provider";
 import { errorMessage } from "@/registry/ui-sdk/lib/auth/errors";
@@ -104,6 +105,7 @@ function MagicLinkView({ client, className }: { client: MagicLinkClient; classNa
         footer={footer}
         title={text.sentTitle}
       >
+        <OpenInboxButton email={sentTo} />
         <ResendButton
           label={text.resend}
           labelIn={format(text.resendIn, { seconds: cooldown.remaining })}

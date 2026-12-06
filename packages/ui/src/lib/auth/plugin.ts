@@ -16,6 +16,11 @@ export type AuthPlugin = {
    * `two-factor`, instead of finishing. Return `undefined` to let the next plugin decide.
    */
   afterSignIn?: (data: unknown) => string | undefined;
+  /**
+   * Other ways to confirm it's the user before a sensitive change, like a passkey, shown
+   * under the password. Call `onConfirmed` once the session is fresh again.
+   */
+  reauthenticateMethods?: React.ComponentType<{ onConfirmed: () => void }>[];
   /** Cards added to a settings tab, after the built-in ones. */
   settings?: { tab: SettingsTab; component: React.ComponentType }[];
 };

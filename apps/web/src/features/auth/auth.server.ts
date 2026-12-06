@@ -51,10 +51,32 @@ export const auth = betterAuth({
         emails.emailChange({ currentEmail: user.email, newEmail, url }, request),
       updateEmailWithoutVerification: true,
     },
+    deleteUser: {
+      enabled: true,
+      // The link deletes the account; the settings card says to check the inbox.
+      sendDeleteAccountVerification: ({ user, url }, request) =>
+        emails.deleteAccount({ email: user.email, url }, request),
+    },
   },
+  // better-auth's errors, like a failed social sign in, land on the auth suite's error view.
+  onAPIError: { errorURL: `${baseURL}/auth/error` },
   socialProviders: github ? { github } : {},
   account: { accountLinking: { enabled: true } },
   databaseHooks: {
+    user: {
+      update: {
+        // The old address hears about an email change. Both of better-auth's email-change
+        // routes run with the signed-in session, which still has the old email.
+        after: async (user, context) => {
+          const before = context?.context.session?.user;
+          if (!before || before.id !== user.id || before.email === user.email) return;
+          await emails.emailChanged(
+            { oldEmail: before.email, newEmail: user.email },
+            context?.request,
+          );
+        },
+      },
+    },
     session: {
       create: {
         // A new-device alert: not for the first session (the sign-up), nor a device that

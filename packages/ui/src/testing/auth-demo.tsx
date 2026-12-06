@@ -49,6 +49,7 @@ const SUBJECTS: Record<FakeAuthClient["outbox"][number]["kind"], string> = {
   "magic-link": "Your sign-in link",
   "sign-in-otp": "Your sign-in code",
   "two-factor-otp": "Your two-factor code",
+  "delete-account": "Confirm deleting your account",
 };
 
 function Inbox({ client }: { client: FakeAuthClient }) {
@@ -68,6 +69,10 @@ function Inbox({ client }: { client: FakeAuthClient }) {
       client.openMagicLink(mail.token);
       await queryClient.invalidateQueries({ queryKey: authKeys.all });
       await navigate({ href: "/" });
+    } else if (mail.kind === "delete-account") {
+      client.openDeleteLink(mail.token);
+      await queryClient.invalidateQueries({ queryKey: authKeys.all });
+      await navigate({ href: "/auth/sign-in" });
     } else if (mail.kind === "verification") {
       client.verifyEmail(mail.to);
       await navigate({ href: "/auth/sign-in" });
@@ -113,6 +118,27 @@ function Home() {
 
 const subscribe = () => () => {};
 
+// The router is made once; the demo's props reach its root route through context, so a
+// change, like a new theme, still gets to AuthProvider.
+const DemoConfig = React.createContext<Partial<Omit<AuthConfig, "client" | "plugins">>>({});
+
+function DemoProvider({
+  client,
+  plugins,
+  children,
+}: {
+  client: FakeAuthClient;
+  plugins: AuthPlugin[] | undefined;
+  children: React.ReactNode;
+}) {
+  const config = React.use(DemoConfig);
+  return (
+    <AuthProvider client={client} plugins={plugins} {...config}>
+      {children}
+    </AuthProvider>
+  );
+}
+
 export function AuthDemo({
   path,
   fake,
@@ -132,7 +158,7 @@ export function AuthDemo({
     const made = plugins?.(client);
     const rootRoute = createRootRoute({
       component: () => (
-        <AuthProvider client={client} plugins={made} {...config}>
+        <DemoProvider client={client} plugins={made}>
           <div className="flex w-full max-w-2xl flex-col gap-4">
             <AddressBar />
             <div className="flex justify-center">
@@ -140,7 +166,7 @@ export function AuthDemo({
             </div>
             <Inbox client={client} />
           </div>
-        </AuthProvider>
+        </DemoProvider>
       ),
     });
     const routeTree = rootRoute.addChildren([
@@ -185,7 +211,9 @@ export function AuthDemo({
   if (!hydrated) return <div className="h-96 w-full max-w-2xl" />;
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <DemoConfig value={config}>
+        <RouterProvider router={router} />
+      </DemoConfig>
     </QueryClientProvider>
   );
 }

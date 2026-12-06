@@ -18,6 +18,7 @@ import { format } from "@/registry/ui-sdk/lib/auth/localization";
 import { authKeys, useAuthMutation } from "@/registry/ui-sdk/lib/auth/queries";
 
 export const passkeyText = {
+  confirm: "Use a passkey",
   signIn: "Sign in with a passkey",
   title: "Passkeys",
   description: "Sign in with your fingerprint, face or screen lock instead of a password.",

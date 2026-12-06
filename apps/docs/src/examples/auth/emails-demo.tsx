@@ -1,4 +1,6 @@
+import { DeleteAccountEmail } from "@xmlking/ui/components/auth/emails/delete-account";
 import { EmailChangeEmail } from "@xmlking/ui/components/auth/emails/email-change";
+import { EmailChangedEmail } from "@xmlking/ui/components/auth/emails/email-changed";
 import { EmailVerificationEmail } from "@xmlking/ui/components/auth/emails/email-verification";
 import { MagicLinkEmail } from "@xmlking/ui/components/auth/emails/magic-link";
 import { NewSignInEmail } from "@xmlking/ui/components/auth/emails/new-sign-in";
@@ -33,6 +35,15 @@ const templates = {
       url={url}
     />
   ),
+  "Email changed": (
+    <EmailChangedEmail
+      newEmail="ada@analytical.engine"
+      oldEmail="ada@example.com"
+      request={request}
+      secureUrl="https://example.com/auth/forgot-password"
+    />
+  ),
+  "Delete account": <DeleteAccountEmail email="ada@example.com" request={request} url={url} />,
   "Password changed": (
     <PasswordChangedEmail
       email="ada@example.com"

@@ -7,6 +7,7 @@ import {
   useAuthValidators,
   useSubmitError,
 } from "@/registry/ui-sdk/components/auth/auth-form";
+import { useFreshSession } from "@/registry/ui-sdk/components/auth/settings/fresh-session";
 import { SettingsCard } from "@/registry/ui-sdk/components/auth/settings/settings-card";
 import type { AuthSession, User } from "@/registry/ui-sdk/lib/auth/auth-client";
 import { useLocalization } from "@/registry/ui-sdk/lib/auth/auth-provider";
@@ -24,6 +25,7 @@ export function ChangeEmailCard({ user }: { user: User }) {
   const paths = useAuthPaths();
   const queryClient = useQueryClient();
   const check = useAuthValidators();
+  const fresh = useFreshSession();
   const submitError = useSubmitError({
     USER_ALREADY_EXISTS: "newEmail",
     USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "newEmail",
@@ -37,6 +39,7 @@ export function ChangeEmailCard({ user }: { user: User }) {
       toastErrors: false,
       // Runs after the session is refetched, so it shows whether the email changed yet.
       onSuccess: (_data, newEmail) => {
+        form.reset();
         const session = queryClient.getQueryData<AuthSession | null>(authKeys.session());
         toast.success(
           session?.user.email === newEmail ? text.changed : format(text.sent, { email: newEmail }),
@@ -60,12 +63,12 @@ export function ChangeEmailCard({ user }: { user: User }) {
         try {
           await change.mutateAsync(value.newEmail.trim());
         } catch (error) {
+          if (fresh.confirm(error, () => void form.handleSubmit())) return undefined;
           return submitError(error);
         }
         return undefined;
       },
     },
-    onSubmit: ({ formApi }) => formApi.reset(),
   });
 
   return (
@@ -85,6 +88,7 @@ export function ChangeEmailCard({ user }: { user: User }) {
           </form.AppField>
           <form.FormError />
         </form.FormWrapper>
+        {fresh.prompt}
       </SettingsCard>
     </form.AppForm>
   );

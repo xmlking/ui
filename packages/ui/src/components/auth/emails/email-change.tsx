@@ -5,6 +5,7 @@ import {
   EmailDetails,
   type EmailBrand,
   EmailExpiry,
+  EmailFromTo,
   EmailLayout,
   EmailNote,
   type EmailRequest,
@@ -53,7 +54,6 @@ export function EmailChangeEmail({
 }) {
   const text = { ...emailChangeText, ...overrides };
   const values = { app: brand.name, currentEmail, newEmail, duration: duration(expiresInMinutes) };
-  const cell = { padding: "10px 14px", fontSize: 14, lineHeight: "20px" };
   return (
     <EmailLayout
       brand={brand}
@@ -63,37 +63,7 @@ export function EmailChangeEmail({
       title={text.title}
     >
       <EmailText>{fill(text.intro, values)}</EmailText>
-      <table
-        cellPadding={0}
-        cellSpacing={0}
-        role="presentation"
-        style={{
-          width: "100%",
-          margin: "0 0 20px",
-          border: "1px solid #e4e4e7",
-          borderRadius: 10,
-          borderCollapse: "separate",
-        }}
-      >
-        <tbody>
-          <tr>
-            <td style={{ ...cell, width: 64, color: "#71717a" }}>{text.from}</td>
-            <td style={{ ...cell, color: "#71717a", textDecoration: "line-through" }}>
-              {currentEmail}
-            </td>
-          </tr>
-          <tr>
-            <td style={{ ...cell, width: 64, color: "#71717a", borderTop: "1px solid #e4e4e7" }}>
-              {text.to}
-            </td>
-            <td
-              style={{ ...cell, color: "#09090b", fontWeight: 700, borderTop: "1px solid #e4e4e7" }}
-            >
-              {newEmail}
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <EmailFromTo from={currentEmail} labels={text} to={newEmail} />
       <EmailExpiry>{fill(text.expiry, values)}</EmailExpiry>
       <EmailAction brand={brand} fallback={text.fallback} href={url}>
         {text.action}

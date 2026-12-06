@@ -48,7 +48,8 @@ export type SentEmail = {
     | "change-email"
     | "magic-link"
     | "sign-in-otp"
-    | "two-factor-otp";
+    | "two-factor-otp"
+    | "delete-account";
   token: string;
 };
 
@@ -59,7 +60,17 @@ export type FakeAuthOptions = {
   requireEmailVerification?: boolean;
   /** Milliseconds every call waits, to show pending states. */
   latency?: number;
+  /**
+   * `signedInAs` signed in two days ago, past better-auth's default `freshAge` of a day, so
+   * fresh-only calls fail until the user signs in again.
+   */
+  staleSession?: boolean;
+  /** `deleteUser` emails a link instead, like `sendDeleteAccountVerification`. */
+  deleteAccountVerification?: boolean;
 };
+
+/** better-auth's default `session.freshAge`. */
+const FRESH_AGE_MS = 24 * 3600 * 1000;
 
 type FakeUser = User & { username?: string | null; twoFactorEnabled?: boolean };
 type StoredUser = {
@@ -81,6 +92,8 @@ export function createFakeAuthClient({
   signedInAs,
   requireEmailVerification = false,
   latency = 0,
+  staleSession = false,
+  deleteAccountVerification = false,
 }: FakeAuthOptions = {}) {
   const users = new Map<string, StoredUser>();
   const sessions: Session[] = [];
@@ -183,16 +196,16 @@ export function createFakeAuthClient({
     return ok({ token: current.token, user: stored.user });
   }
 
-  function startSession(user: User, userAgent = navigator.userAgent) {
+  function startSession(user: User, userAgent = navigator.userAgent, startedAt = now()) {
     const session: Session = {
       id: id(),
       token: id(),
       userId: user.id,
       userAgent,
       ipAddress: "127.0.0.1",
-      expiresAt: new Date(Date.now() + 7 * 24 * 3600 * 1000),
-      createdAt: now(),
-      updatedAt: now(),
+      expiresAt: new Date(startedAt.getTime() + 7 * 24 * 3600 * 1000),
+      createdAt: startedAt,
+      updatedAt: startedAt,
     };
     sessions.push(session);
     return session;
@@ -218,6 +231,25 @@ export function createFakeAuthClient({
     });
   }
 
+  const isFresh = (session: Session) => Date.now() - session.createdAt.getTime() < FRESH_AGE_MS;
+
+  /** Like better-auth's `freshSessionMiddleware`. */
+  function freshlySignedIn<T>(run: (stored: StoredUser, session: Session) => AuthResult<T>) {
+    return signedIn((stored, session) =>
+      isFresh(session)
+        ? run(stored, session)
+        : fail(403, "SESSION_NOT_FRESH", "Session is not fresh"),
+    );
+  }
+
+  function deleteStoredUser(stored: StoredUser) {
+    users.delete(stored.user.email);
+    for (const session of sessions.filter((s) => s.userId === stored.user.id)) {
+      sessions.splice(sessions.indexOf(session), 1);
+    }
+    if (current?.userId === stored.user.id) current = undefined;
+  }
+
   for (const seed of seeds) {
     const user = addUser(seed);
     for (const agent of seed.otherSessions ?? []) startSession(user, agent);
@@ -225,7 +257,11 @@ export function createFakeAuthClient({
   if (signedInAs) {
     const stored = users.get(signedInAs);
     if (!stored) throw new Error(`createFakeAuthClient: no seeded user ${signedInAs}`);
-    current = startSession(stored.user);
+    current = startSession(
+      stored.user,
+      undefined,
+      staleSession ? new Date(Date.now() - 2 * FRESH_AGE_MS) : undefined,
+    );
   }
 
   const client = {
@@ -298,11 +334,15 @@ export function createFakeAuthClient({
         email,
         password,
         username,
+        callbackURL: _callbackURL,
+        ...extra
       }: {
         name: string;
         email: string;
         password: string;
         username?: string;
+        callbackURL?: string;
+        [field: string]: unknown;
       }) =>
         call(() => {
           if (username && isUsernameTaken(username)) {
@@ -313,6 +353,8 @@ export function createFakeAuthClient({
           }
           if (password.length < 8) return fail(400, "PASSWORD_TOO_SHORT", "Password too short");
           const user = addUser({ name, email, password, username, emailVerified: false });
+          // Like the server's `user.additionalFields`.
+          Object.assign(user, extra);
           if (requireEmailVerification) {
             send(email, "verification");
             return ok({ user, token: null as string | null });
@@ -377,7 +419,7 @@ export function createFakeAuthClient({
         return ok({ token: null, user: stored.user });
       }),
     listSessions: () =>
-      signedIn(({ user }) => ok(sessions.filter((session) => session.userId === user.id))),
+      freshlySignedIn(({ user }) => ok(sessions.filter((session) => session.userId === user.id))),
     revokeSession: ({ token }) =>
       signedIn(() => {
         const index = sessions.findIndex((session) => session.token === token);
@@ -401,7 +443,7 @@ export function createFakeAuthClient({
         return ok({ redirect: false, url: "" });
       }),
     unlinkAccount: ({ accountId }) =>
-      signedIn((stored) => {
+      freshlySignedIn((stored) => {
         if (stored.accounts.length <= 1) {
           return fail(400, "FAILED_TO_UNLINK_LAST_ACCOUNT", "Failed to unlink last account");
         }
@@ -409,6 +451,30 @@ export function createFakeAuthClient({
         if (index < 0) return fail(400, "ACCOUNT_NOT_FOUND", "Account not found");
         stored.accounts.splice(index, 1);
         return ok({ status: true });
+      }),
+    deleteUser: ({ password }: { password?: string; callbackURL?: string; token?: string }) =>
+      signedIn((stored, session) => {
+        if (password !== undefined) {
+          if (stored.password === undefined) {
+            return fail(400, "CREDENTIAL_ACCOUNT_NOT_FOUND", "Credential account not found");
+          }
+          if (stored.password !== password) {
+            return fail(400, "INVALID_PASSWORD", "Invalid password");
+          }
+        }
+        if (deleteAccountVerification) {
+          send(stored.user.email, "delete-account");
+          return ok({ success: true, message: "Verification email sent" });
+        }
+        if (password === undefined && !isFresh(session)) {
+          return fail(
+            400,
+            "SESSION_EXPIRED",
+            "Session expired. Re-authenticate to perform this action.",
+          );
+        }
+        deleteStoredUser(stored);
+        return ok({ success: true, message: "User deleted" });
       }),
     isUsernameAvailable: ({ username }) =>
       call(() => ok({ available: !isUsernameTaken(username) })),
@@ -516,6 +582,18 @@ export function createFakeAuthClient({
     /** A user's unused backup codes. */
     backupCodes(email: string) {
       return [...(users.get(email)?.backupCodes ?? [])];
+    },
+    /** Whether an account with this email exists, like after deleting it. */
+    hasUser(email: string) {
+      return users.has(email);
+    },
+    /** Follows a delete-account link: deletes the account it was sent for. */
+    openDeleteLink(token: string) {
+      const sent = outbox.find((mail) => mail.token === token && mail.kind === "delete-account");
+      const stored = sent && users.get(sent.to);
+      if (sent) outbox.splice(outbox.indexOf(sent), 1);
+      if (stored) deleteStoredUser(stored);
+      return Boolean(stored);
     },
     /** Follows a magic link: signs in, signing up first if the address is new. */
     openMagicLink(token: string) {

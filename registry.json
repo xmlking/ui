@@ -7,7 +7,7 @@
       "name": "auth",
       "type": "registry:component",
       "title": "Auth",
-      "description": "Better Auth views on TanStack Query, Form and Router: sign in, sign up, forgot and reset password, verify email, sign out, social buttons and the user menu, with AuthProvider, session and mutation hooks, error messages for better-auth's codes, overridable text and the plugin type.",
+      "description": "Better Auth views on TanStack Query, Form and Router: sign in, sign up (with typed additional fields and a password strength meter), forgot and reset password, verify email with open-your-inbox links, sign out, error, callback and redirect views, social buttons and the user menu with a theme switch, with AuthProvider, session and mutation hooks, error messages for better-auth's codes, overridable text and the plugin type.",
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
         "@tanstack/react-form@1.33.6",
@@ -31,11 +31,18 @@
         "spinner",
         "xmlking/ui/checkbox-field",
         "xmlking/ui/form",
+        "xmlking/ui/number-field",
         "xmlking/ui/password-field",
+        "xmlking/ui/select-field",
         "xmlking/ui/text-field",
         "xmlking/ui/toaster"
       ],
       "files": [
+        {
+          "path": "packages/ui/src/components/auth/additional-field.tsx",
+          "type": "registry:component",
+          "target": "components/auth/additional-field.tsx"
+        },
         {
           "path": "packages/ui/src/components/auth/auth-card.tsx",
           "type": "registry:component",
@@ -47,6 +54,16 @@
           "target": "components/auth/auth-form.tsx"
         },
         {
+          "path": "packages/ui/src/components/auth/auth-redirect.tsx",
+          "type": "registry:component",
+          "target": "components/auth/auth-redirect.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/auth-result.tsx",
+          "type": "registry:component",
+          "target": "components/auth/auth-result.tsx"
+        },
+        {
           "path": "packages/ui/src/components/auth/auth-view.tsx",
           "type": "registry:component",
           "target": "components/auth/auth-view.tsx"
@@ -55,6 +72,16 @@
           "path": "packages/ui/src/components/auth/forgot-password.tsx",
           "type": "registry:component",
           "target": "components/auth/forgot-password.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/open-inbox-button.tsx",
+          "type": "registry:component",
+          "target": "components/auth/open-inbox-button.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/password-strength.tsx",
+          "type": "registry:component",
+          "target": "components/auth/password-strength.tsx"
         },
         {
           "path": "packages/ui/src/components/auth/provider-buttons.tsx",
@@ -87,6 +114,11 @@
           "target": "components/auth/sign-up.tsx"
         },
         {
+          "path": "packages/ui/src/components/auth/theme-menu.tsx",
+          "type": "registry:component",
+          "target": "components/auth/theme-menu.tsx"
+        },
+        {
           "path": "packages/ui/src/components/auth/user-avatar.tsx",
           "type": "registry:component",
           "target": "components/auth/user-avatar.tsx"
@@ -115,6 +147,11 @@
           "path": "packages/ui/src/lib/auth/errors.ts",
           "type": "registry:lib",
           "target": "lib/auth/errors.ts"
+        },
+        {
+          "path": "packages/ui/src/lib/auth/fields.ts",
+          "type": "registry:lib",
+          "target": "lib/auth/fields.ts"
         },
         {
           "path": "packages/ui/src/lib/auth/localization.ts",
@@ -148,7 +185,7 @@
       "name": "auth-settings",
       "type": "registry:component",
       "title": "Auth Settings",
-      "description": "Account settings on TanStack Query, Form and Table: name, email, password, signed-in devices and connected accounts, in Account and Security tabs that plugins can add cards to.",
+      "description": "Account settings on TanStack Query, Form and Table: avatar (crop and upload), name, email, additional fields, appearance, delete account, password, signed-in devices and connected accounts, in Account and Security tabs that plugins can add cards to. Asks the user to confirm it's them when better-auth wants a fresh session.",
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
         "@tanstack/react-query@5.108.4",
@@ -159,14 +196,18 @@
         "lucide-react@^1.84.0"
       ],
       "registryDependencies": [
+        "alert",
         "badge",
         "button",
         "card",
+        "field",
+        "radio-group",
         "skeleton",
         "spinner",
         "table",
         "tabs",
-        "xmlking/ui/auth"
+        "xmlking/ui/auth",
+        "xmlking/ui/file-upload"
       ],
       "files": [
         {
@@ -180,6 +221,16 @@
           "target": "components/auth/settings/settings-card.tsx"
         },
         {
+          "path": "packages/ui/src/components/auth/settings/fresh-session.tsx",
+          "type": "registry:component",
+          "target": "components/auth/settings/fresh-session.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/settings/change-avatar-card.tsx",
+          "type": "registry:component",
+          "target": "components/auth/settings/change-avatar-card.tsx"
+        },
+        {
           "path": "packages/ui/src/components/auth/settings/update-name-card.tsx",
           "type": "registry:component",
           "target": "components/auth/settings/update-name-card.tsx"
@@ -188,6 +239,21 @@
           "path": "packages/ui/src/components/auth/settings/change-email-card.tsx",
           "type": "registry:component",
           "target": "components/auth/settings/change-email-card.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/settings/profile-card.tsx",
+          "type": "registry:component",
+          "target": "components/auth/settings/profile-card.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/settings/appearance-card.tsx",
+          "type": "registry:component",
+          "target": "components/auth/settings/appearance-card.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/settings/delete-account-card.tsx",
+          "type": "registry:component",
+          "target": "components/auth/settings/delete-account-card.tsx"
         },
         {
           "path": "packages/ui/src/components/auth/settings/change-password-card.tsx",
@@ -287,7 +353,7 @@
       "name": "auth-passkey",
       "type": "registry:component",
       "title": "Auth Passkey",
-      "description": "Passkeys, for @better-auth/passkey: a sign-in button in browsers that support them and a settings card to add and remove them.",
+      "description": "Passkeys, for @better-auth/passkey: a sign-in button in browsers that support them, a settings card to add and remove them, and a way to confirm it's you before a sensitive change.",
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
         "@tanstack/react-query@5.108.4",
@@ -322,7 +388,7 @@
       "name": "auth-emails",
       "type": "registry:component",
       "title": "Auth Emails",
-      "description": "react-email templates for every email the auth suite's server sends: verify email, reset password, magic link, one-time code, email change, plus password-changed and new sign-in alerts. One brand object restyles them all.",
+      "description": "react-email templates for every email the auth suite's server sends: verify email, reset password, magic link, one-time code, email change, delete account, plus password-changed, email-changed and new sign-in alerts. One brand object restyles them all.",
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
         "react-email@6.11.17"
@@ -357,6 +423,16 @@
           "path": "packages/ui/src/components/auth/emails/email-change.tsx",
           "type": "registry:component",
           "target": "components/auth/emails/email-change.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/emails/email-changed.tsx",
+          "type": "registry:component",
+          "target": "components/auth/emails/email-changed.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/emails/delete-account.tsx",
+          "type": "registry:component",
+          "target": "components/auth/emails/delete-account.tsx"
         },
         {
           "path": "packages/ui/src/components/auth/emails/password-changed.tsx",

@@ -6,9 +6,13 @@ import { Skeleton } from "@/registry/ui-sdk/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/registry/ui-sdk/components/ui/tabs";
 
 import { RouterLink, RouterRedirect } from "@/registry/ui-sdk/components/auth/auth-card";
+import { AppearanceCard } from "@/registry/ui-sdk/components/auth/settings/appearance-card";
+import { ChangeAvatarCard } from "@/registry/ui-sdk/components/auth/settings/change-avatar-card";
 import { ChangeEmailCard } from "@/registry/ui-sdk/components/auth/settings/change-email-card";
 import { ChangePasswordCard } from "@/registry/ui-sdk/components/auth/settings/change-password-card";
+import { DeleteAccountCard } from "@/registry/ui-sdk/components/auth/settings/delete-account-card";
 import { LinkedAccountsCard } from "@/registry/ui-sdk/components/auth/settings/linked-accounts-card";
+import { ProfileCard } from "@/registry/ui-sdk/components/auth/settings/profile-card";
 import { SessionsCard } from "@/registry/ui-sdk/components/auth/settings/sessions-card";
 import { UpdateNameCard } from "@/registry/ui-sdk/components/auth/settings/update-name-card";
 import type { User } from "@/registry/ui-sdk/lib/auth/auth-client";
@@ -24,8 +28,11 @@ function BuiltInCards({ tab, user }: { tab: SettingsTab; user: User }) {
   if (tab === "account") {
     return (
       <>
+        <ChangeAvatarCard user={user} />
         <UpdateNameCard user={user} />
         <ChangeEmailCard user={user} />
+        <ProfileCard user={user} />
+        <AppearanceCard />
       </>
     );
   }
@@ -84,6 +91,8 @@ export function SettingsView({ tab, className }: { tab: string; className?: stri
         <TabsContent className="mt-4 flex flex-col gap-6" value={tab}>
           <BuiltInCards tab={tab} user={user} />
           {pluginCards}
+          {/* Last, after any plugin's cards: it ends the account. */}
+          {tab === "account" && <DeleteAccountCard user={user} />}
         </TabsContent>
       </Tabs>
     </div>

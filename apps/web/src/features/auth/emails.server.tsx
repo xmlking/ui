@@ -1,5 +1,13 @@
 import { type EmailRequest, fill } from "@xmlking/ui/components/auth/emails/email-layout";
+import {
+  DeleteAccountEmail,
+  deleteAccountText,
+} from "@xmlking/ui/components/auth/emails/delete-account";
 import { emailChangeText, EmailChangeEmail } from "@xmlking/ui/components/auth/emails/email-change";
+import {
+  EmailChangedEmail,
+  emailChangedText,
+} from "@xmlking/ui/components/auth/emails/email-changed";
 import {
   emailVerificationText,
   EmailVerificationEmail,
@@ -119,6 +127,36 @@ export const emails = {
         brand={brand}
         currentEmail={currentEmail}
         newEmail={newEmail}
+        request={requestDetails(request)}
+        url={url}
+      />,
+      { url },
+    ),
+
+  emailChanged: (
+    { oldEmail, newEmail }: { oldEmail: string; newEmail: string },
+    request?: Request,
+  ) =>
+    send(
+      oldEmail,
+      subject(emailChangedText.subject),
+      <EmailChangedEmail
+        brand={brand}
+        newEmail={newEmail}
+        oldEmail={oldEmail}
+        request={requestDetails(request)}
+        secureUrl={`${brand.url}/auth/forgot-password`}
+      />,
+      {},
+    ),
+
+  deleteAccount: ({ email, url }: { email: string; url: string }, request?: Request) =>
+    send(
+      email,
+      subject(deleteAccountText.subject),
+      <DeleteAccountEmail
+        brand={brand}
+        email={email}
         request={requestDetails(request)}
         url={url}
       />,

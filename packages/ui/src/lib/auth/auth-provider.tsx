@@ -2,6 +2,7 @@ import * as React from "react";
 
 import { Toaster } from "@/registry/ui-sdk/components/sumo/toaster";
 import type { AuthClient } from "@/registry/ui-sdk/lib/auth/auth-client";
+import type { AuthField } from "@/registry/ui-sdk/lib/auth/fields";
 import {
   type AuthLocalization,
   type LocalizationOverrides,
@@ -17,6 +18,29 @@ export type EmailAndPasswordOptions = {
   requireEmailVerification: boolean;
   minPasswordLength: number;
   maxPasswordLength: number;
+  /** A strength hint under new-password fields. It never blocks a submit. */
+  strengthMeter: boolean;
+};
+
+export type AvatarOptions = {
+  /**
+   * Stores the cropped picture and resolves to its URL. Without it the picture is saved as a
+   * data URL on the user, which suits small avatars only.
+   */
+  upload?: (file: File) => Promise<string>;
+  /** Called with the old URL after a picture is replaced or removed, to clean up storage. */
+  delete?: (url: string) => Promise<void>;
+  /** Width and height of the saved picture, in pixels. Default 256. */
+  size?: number;
+};
+
+/** The app's theme, from whatever provider it has, like next-themes' `useTheme()`. */
+export type ThemeOptions = {
+  /** The chosen theme, like `"system"`; `undefined` until the provider knows it. */
+  theme: string | undefined;
+  setTheme: (theme: string) => void;
+  /** Default `["system", "light", "dark"]`. */
+  themes?: string[];
 };
 
 export type AuthConfig = {
@@ -31,11 +55,26 @@ export type AuthConfig = {
   /** Social providers configured on the server, like `["github", "google"]`. */
   socialProviders?: string[];
   plugins?: AuthPlugin[];
+  /**
+   * The server's `user.additionalFields` users fill in: at sign up, and on the settings'
+   * Account tab.
+   */
+  additionalFields?: AuthField[];
+  /** A delete-account card on the Account tab. Match better-auth's `user.deleteUser.enabled`. */
+  deleteUser?: boolean;
+  /** The avatar card on the Account tab; `false` hides it. */
+  avatar?: AvatarOptions | false;
+  /** An Appearance card and a theme menu in the UserButton. */
+  theme?: ThemeOptions;
   localization?: LocalizationOverrides;
 };
 
-export type ResolvedAuthConfig = Required<Omit<AuthConfig, "emailAndPassword" | "localization">> & {
+export type ResolvedAuthConfig = Required<
+  Omit<AuthConfig, "emailAndPassword" | "localization" | "avatar" | "theme">
+> & {
   emailAndPassword: EmailAndPasswordOptions;
+  avatar: (AvatarOptions & { size: number }) | false;
+  theme: ThemeOptions | undefined;
   localization: AuthLocalization;
   overrides: LocalizationOverrides;
 };
@@ -56,6 +95,10 @@ export function AuthProvider({
   emailAndPassword,
   socialProviders = [],
   plugins = [],
+  additionalFields = [],
+  deleteUser = false,
+  avatar = {},
+  theme,
   localization,
 }: AuthConfig & { children: React.ReactNode; toaster?: boolean }) {
   const value: ResolvedAuthConfig = {
@@ -70,10 +113,15 @@ export function AuthProvider({
       requireEmailVerification: false,
       minPasswordLength: 8,
       maxPasswordLength: 128,
+      strengthMeter: false,
       ...emailAndPassword,
     },
     socialProviders,
     plugins,
+    additionalFields,
+    deleteUser,
+    avatar: avatar && { size: 256, ...avatar },
+    theme,
     localization: mergeLocalization(localization),
     overrides: localization ?? {},
   };

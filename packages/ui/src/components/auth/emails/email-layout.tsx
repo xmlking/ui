@@ -396,6 +396,48 @@ export function EmailDetails({
   );
 }
 
+/** An email address change: the old one struck through, then the new one. */
+export function EmailFromTo({
+  from,
+  to,
+  labels,
+}: {
+  from: string;
+  to: string;
+  labels: { from: string; to: string };
+}) {
+  const cell = { padding: "10px 14px", fontSize: 14, lineHeight: "20px" };
+  return (
+    <table
+      cellPadding={0}
+      cellSpacing={0}
+      role="presentation"
+      style={{
+        width: "100%",
+        margin: "0 0 20px",
+        border: `1px solid ${line}`,
+        borderRadius: 10,
+        borderCollapse: "separate",
+      }}
+    >
+      <tbody>
+        <tr>
+          <td style={{ ...cell, width: 64, color: muted }}>{labels.from}</td>
+          <td style={{ ...cell, color: muted, textDecoration: "line-through" }}>{from}</td>
+        </tr>
+        <tr>
+          <td style={{ ...cell, width: 64, color: muted, borderTop: `1px solid ${line}` }}>
+            {labels.to}
+          </td>
+          <td style={{ ...cell, color: ink, fontWeight: 700, borderTop: `1px solid ${line}` }}>
+            {to}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  );
+}
+
 /** The closing line: what to do if the reader didn't ask for this. */
 export function EmailNote({ children }: { children: React.ReactNode }) {
   return (

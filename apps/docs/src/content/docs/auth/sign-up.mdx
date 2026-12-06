@@ -22,3 +22,35 @@ The password is held to `emailAndPassword.minPasswordLength` and `maxPasswordLen
 With `emailAndPassword.requireEmailVerification`, matching the server's option, signing up goes to the verify-email view instead of signing in. It names the address the link went to and offers to resend it after a minute. The link brings the user back to the URL's `redirect` param, else `redirectTo`.
 
 The address is kept in session storage, not the URL, so it doesn't end up in browser history or server logs.
+
+## Additional fields
+
+<ComponentPreview name="additional-fields" />
+
+List the server's [`user.additionalFields`](https://www.better-auth.com/docs/concepts/database#extending-core-schema) that users fill in as `additionalFields` on `AuthProvider`. Each shows between the email and the password with a control for its `type`, and is sent with sign up as its own type:
+
+```tsx
+<AuthProvider
+  client={authClient}
+  additionalFields={[
+    { name: "company", label: "Company", required: true },
+    { name: "seats", label: "Team size", type: "number", min: 1 },
+    { name: "plan", label: "Plan", type: "select", options: [{ label: "Pro", value: "pro" }] },
+    { name: "terms", label: "I accept the terms", type: "boolean", required: true },
+    { name: "nickname", label: "Nickname", signUp: false },
+  ]}
+>
+```
+
+| Type                 | Control  | Checks                                  |
+| -------------------- | -------- | --------------------------------------- |
+| `"string"` (default) | text     | `required`, `validate`, `validateAsync` |
+| `"number"`           | number   | `required`, `min`, `max`, `validate`    |
+| `"boolean"`          | checkbox | `required` means it must be ticked      |
+| `"select"`           | select   | `required`, one of `options`            |
+
+A field with `signUp: false` is only on the settings' Account tab, in the Profile card. Fields the user may not set, better-auth's `input: false`, don't belong in the list. To type the real client's `signUp.email` with them, add better-auth's `inferAdditionalFields` client plugin.
+
+## Password strength
+
+Turn on `emailAndPassword.strengthMeter` for a strength hint under every new-password field: sign up, reset password and change password. It rates length first, then the kinds of characters, and turns down common passwords. It's a hint only and never blocks a submit; the server's rules decide.

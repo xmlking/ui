@@ -14,6 +14,10 @@ import {
   TableRow,
 } from "@/registry/ui-sdk/components/ui/table";
 
+import {
+  FreshSessionPrompt,
+  isStaleSessionError,
+} from "@/registry/ui-sdk/components/auth/settings/fresh-session";
 import { SettingsCard } from "@/registry/ui-sdk/components/auth/settings/settings-card";
 import type { Session } from "@/registry/ui-sdk/lib/auth/auth-client";
 import { useLocalization } from "@/registry/ui-sdk/lib/auth/auth-provider";
@@ -169,6 +173,9 @@ export function SessionsCard() {
     >
       {sessions.isPending ? (
         <Skeleton className="h-24" />
+      ) : isStaleSessionError(sessions.error) ? (
+        // better-auth lists sessions to a fresh session only.
+        <FreshSessionPrompt onConfirmed={() => void sessions.refetch()} />
       ) : (
         <Table aria-label={text.title}>
           <TableHeader>

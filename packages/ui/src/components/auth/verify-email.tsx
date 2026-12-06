@@ -4,6 +4,7 @@ import { Button } from "@/registry/ui-sdk/components/ui/button";
 import { Spinner } from "@/registry/ui-sdk/components/ui/spinner";
 
 import { AuthCard, AuthPrompt } from "@/registry/ui-sdk/components/auth/auth-card";
+import { OpenInboxButton } from "@/registry/ui-sdk/components/auth/open-inbox-button";
 import { useLocalization } from "@/registry/ui-sdk/lib/auth/auth-provider";
 import { format } from "@/registry/ui-sdk/lib/auth/localization";
 import { absoluteURL, useAuthPaths, useRedirectTo } from "@/registry/ui-sdk/lib/auth/paths";
@@ -40,7 +41,10 @@ export function VerifyEmail({ className }: { className?: string }) {
 
   const resend = useAuthMutation(
     (client, address: string) =>
-      client.sendVerificationEmail({ email: address, callbackURL: absoluteURL(redirectTo) }),
+      client.sendVerificationEmail({
+        email: address,
+        callbackURL: absoluteURL(paths.callbackTo(redirectTo)),
+      }),
     { invalidates: [], successMessage: text.resent, onSuccess: () => cooldown.start() },
   );
 
@@ -55,6 +59,7 @@ export function VerifyEmail({ className }: { className?: string }) {
       }
       title={text.title}
     >
+      <OpenInboxButton email={email} />
       {email && (
         <Button
           aria-busy={resend.isPending || undefined}

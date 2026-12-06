@@ -10,6 +10,9 @@ export const authViewPaths = {
   resetPassword: "reset-password",
   verifyEmail: "verify-email",
   signOut: "sign-out",
+  error: "error",
+  callback: "callback",
+  redirect: "redirect",
 } as const;
 
 /** The settings tabs, under `settingsPath`. */
@@ -38,11 +41,14 @@ export function useSearchParam(name: string) {
 
 /**
  * Where to go after signing in: the URL's `redirect` param, else `redirectTo`. A redirect back
- * into the auth views is ignored: signing in to land on sign in again goes nowhere.
+ * into the auth views is ignored: signing in to land on sign in again goes nowhere. The
+ * `redirect` view is the exception: it's how a signed-out API callback comes back.
  */
 export function useRedirectTo() {
   const { basePath, redirectTo } = useAuth();
   const redirect = safeRedirect(useSearchParam("redirect"), redirectTo);
+  const redirectView = `${basePath}/${authViewPaths.redirect}`;
+  if (redirect === redirectView || redirect.startsWith(`${redirectView}?`)) return redirect;
   return redirect === basePath || redirect.startsWith(`${basePath}/`) ? redirectTo : redirect;
 }
 
@@ -61,9 +67,15 @@ export function useAuthPaths() {
     resetPassword: view(authViewPaths.resetPassword),
     verifyEmail: view(authViewPaths.verifyEmail),
     signOut: view(authViewPaths.signOut),
+    error: view(authViewPaths.error),
+    callback: view(authViewPaths.callback),
+    redirect: view(authViewPaths.redirect),
     settings: `${settingsPath}/${settingsTabs[0]}`,
     settingsTab: (tab: string) => `${settingsPath}/${tab}`,
     view,
+    /** The callback view, continuing to `to`: a `callbackURL` for better-auth's emailed links. */
+    callbackTo: (to: string) =>
+      `${view(authViewPaths.callback)}?${new URLSearchParams({ redirect: to })}`,
     link: (path: string) =>
       redirect
         ? `${path}${path.includes("?") ? "&" : "?"}${new URLSearchParams({ redirect })}`

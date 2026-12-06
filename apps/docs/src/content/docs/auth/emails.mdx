@@ -18,7 +18,9 @@ It installs `components/auth/emails/` and needs nothing else from the auth suite
 | `MagicLinkEmail`         | the magic link plugin's `sendMagicLink`                                  | 5 minutes         |
 | `OtpEmail`               | email OTP's `sendVerificationOTP`, and two-factor's `otpOptions.sendOTP` | 5 minutes         |
 | `EmailChangeEmail`       | `user.changeEmail.sendChangeEmailConfirmation`                           | 1 hour            |
+| `DeleteAccountEmail`     | `user.deleteUser.sendDeleteAccountVerification`                          | 1 day             |
 | `PasswordChangedEmail`   | `emailAndPassword.onPasswordReset`, or your own hook                     |                   |
+| `EmailChangedEmail`      | `databaseHooks.user.update.after`, to the old address                    |                   |
 | `NewSignInEmail`         | `databaseHooks.session.create.after`                                     |                   |
 
 The defaults match better-auth's; pass `expiresInMinutes` if you change its `expiresIn`.
