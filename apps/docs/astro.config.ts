@@ -8,6 +8,8 @@ import { defineConfig } from "astro/config";
 export default defineConfig({
   // The deployed site, for canonical links, the sitemap and social images.
   site: process.env.SITE_URL ?? "http://localhost:4321",
+  // The path the site is served under: /ui on GitHub Pages (xmlking.github.io/ui/).
+  base: process.env.DOCS_BASE_PATH || "/",
   integrations: [
     press({
       components: "./src/mdx-components.tsx",

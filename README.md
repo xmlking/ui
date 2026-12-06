@@ -36,6 +36,8 @@ vp run @xmlking/ui#registry:generate     # rewrite registry.json after changing 
 vp run ready                             # all checks, the registry check and both app builds
 ```
 
+The docs deploy to GitHub Pages at <https://xmlking.github.io/ui/> when you run the **Deploy Docs** workflow from the Actions tab (Settings → Pages → Source must be "GitHub Actions"). It builds with `SITE_URL` and `DOCS_BASE_PATH` taken from the Pages settings, so the site moves to the root by itself if you add a custom domain.
+
 Behind a TLS-inspecting proxy, point Node at your organization's root certificate with `NODE_EXTRA_CA_CERTS` so `shadcn` can read from GitHub.
 
 ## Releases
