@@ -19,12 +19,8 @@ import { Spinner } from "@/registry/ui-sdk/components/ui/spinner";
 import { FileUpload, FileUploadDropzone } from "@/registry/ui-sdk/components/sumo/file-upload";
 import { SettingsCard } from "@/registry/ui-sdk/components/auth/settings/settings-card";
 import { UserAvatar } from "@/registry/ui-sdk/components/auth/user-avatar";
-import type { User } from "@/registry/ui-sdk/lib/auth/auth-client";
-import {
-  type AvatarOptions,
-  useAuth,
-  useLocalization,
-} from "@/registry/ui-sdk/lib/auth/auth-provider";
+import type { AuthResult, User } from "@/registry/ui-sdk/lib/auth/auth-client";
+import { useAuth, useLocalization } from "@/registry/ui-sdk/lib/auth/auth-provider";
 import { errorMessage } from "@/registry/ui-sdk/lib/auth/errors";
 import { useAuthMutation } from "@/registry/ui-sdk/lib/auth/queries";
 
@@ -57,36 +53,47 @@ function useObjectURL(file: File | undefined) {
   return url;
 }
 
-function Cropper({
+/**
+ * Crops a chosen picture, stores it with `<AuthProvider avatar={{ upload }}>` (else as a small
+ * data URL), and hands its URL to `onSave`, like `updateUser({ image })`. For avatars and
+ * organization logos; `shape` is how the selection looks, the saved file is square.
+ */
+export function PictureCropper({
   file,
-  options,
+  onSave,
   onDone,
+  successMessage,
+  shape = "circle",
 }: {
   file: File;
-  options: AvatarOptions & { size: number };
+  onSave: (url: string) => Promise<AuthResult<unknown>>;
   onDone: () => void;
+  successMessage: string;
+  shape?: "circle" | "rectangle";
 }) {
-  const { localization } = useAuth();
+  const { avatar, localization } = useAuth();
   const { common, avatarCard: text } = useLocalization();
   const src = useObjectURL(file);
   const [crop, setCrop] = React.useState<ImageCrop>();
+  const size = avatar ? avatar.size : 256;
+  const upload = avatar ? avatar.upload : undefined;
 
   const save = useAuthMutation(
-    async (client, region: ImageCrop) => {
+    async (_client, region: ImageCrop) => {
       const cropped = await cropImage(file, region, {
-        width: options.size,
+        width: size,
         type: "image/webp",
         quality: 0.9,
-        name: "avatar.webp",
+        name: "picture.webp",
       });
-      const image = options.upload ? await options.upload(cropped) : await readAsDataURL(cropped);
-      if (!options.upload && image.length > MAX_DATA_URL_LENGTH) {
+      const image = upload ? await upload(cropped) : await readAsDataURL(cropped);
+      if (!upload && image.length > MAX_DATA_URL_LENGTH) {
         throw new AvatarError(text.tooLarge);
       }
-      return client.updateUser({ image });
+      return onSave(image);
     },
     {
-      successMessage: text.saved,
+      successMessage,
       toastErrors: false,
       onSuccess: onDone,
       onError: (error) =>
@@ -111,12 +118,12 @@ function Cropper({
       maxZoom={4}
       mode="frame"
       onCropChange={setCrop}
-      shape="circle"
+      shape={shape}
       src={src}
     >
       <ImageCropperViewport className="relative size-64 max-w-full touch-none overflow-hidden rounded-lg bg-muted select-none">
         <ImageCropperImage alt="" className="max-w-none" />
-        <ImageCropperSelection className="rounded-full shadow-[0_0_0_9999px_--theme(--color-black/55%)] outline-2 outline-background focus-visible:outline-ring" />
+        <ImageCropperSelection className="data-[shape=circle]:rounded-full data-[shape=rectangle]:rounded-xl shadow-[0_0_0_9999px_--theme(--color-black/55%)] outline-2 outline-background focus-visible:outline-ring" />
       </ImageCropperViewport>
       <div className="flex w-64 max-w-full items-center gap-2">
         <ImageCropperZoom aria-label={text.zoom} className="min-w-0 flex-1 accent-primary" />
@@ -151,7 +158,7 @@ function Cropper({
  * `avatar={false}`.
  */
 export function ChangeAvatarCard({ user }: { user: User }) {
-  const { avatar } = useAuth();
+  const { avatar, client } = useAuth();
   const { avatarCard: text } = useLocalization();
   const [file, setFile] = React.useState<File>();
   const previous = React.useRef(user.image);
@@ -190,7 +197,12 @@ export function ChangeAvatarCard({ user }: { user: User }) {
       title={text.title}
     >
       {file ? (
-        <Cropper file={file} onDone={() => setFile(undefined)} options={avatar} />
+        <PictureCropper
+          file={file}
+          onDone={() => setFile(undefined)}
+          onSave={(image) => client.updateUser({ image })}
+          successMessage={text.saved}
+        />
       ) : (
         <FileUpload
           accept="image/*"

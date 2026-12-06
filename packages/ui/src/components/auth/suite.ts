@@ -113,10 +113,27 @@ export default defineSuite({
         "Several accounts on one device, for better-auth's multi-session plugin: switch and add accounts from the user menu, and a settings card to switch or sign out one.",
       files: ["multi-session/multi-session.tsx", "multi-session/multi-session-client.ts"],
     },
+    "auth-organization": {
+      title: "Auth Organization",
+      description:
+        "Organizations, for better-auth's organization plugin: a switcher in the user menu, settings tabs to create, join and manage them (profile and logo, members in a TanStack Table with roles, bulk removal and pages, invitations, leaving and deleting), an accept-invitation view, and as options, teams with a team switcher and custom roles.",
+      files: [
+        "organization/organization.tsx",
+        "organization/organizations-tab.tsx",
+        "organization/organization-tab.tsx",
+        "organization/organization-teams.tsx",
+        "organization/organization-roles.tsx",
+        "organization/organization-shared.tsx",
+        "organization/organization-queries.ts",
+        "organization/organization-text.ts",
+        "organization/organization-client.ts",
+        "organization/slug.ts",
+      ],
+    },
     "auth-emails": {
       title: "Auth Emails",
       description:
-        "react-email templates for every email the auth suite's server sends: verify email, reset password, magic link, one-time code, email change, delete account, plus password-changed, email-changed and new sign-in alerts. One brand object restyles them all.",
+        "react-email templates for every email the auth suite's server sends: verify email, reset password, magic link, one-time code, email change, delete account, organization invitation, plus password-changed, email-changed and new sign-in alerts. One brand object restyles them all.",
       files: [
         "emails/email-layout.tsx",
         "emails/email-verification.tsx",
@@ -126,6 +143,7 @@ export default defineSuite({
         "emails/email-change.tsx",
         "emails/email-changed.tsx",
         "emails/delete-account.tsx",
+        "emails/organization-invitation.tsx",
         "emails/password-changed.tsx",
         "emails/new-sign-in.tsx",
       ],

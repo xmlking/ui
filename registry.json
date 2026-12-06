@@ -501,10 +501,92 @@
       ]
     },
     {
+      "name": "auth-organization",
+      "type": "registry:component",
+      "title": "Auth Organization",
+      "description": "Organizations, for better-auth's organization plugin: a switcher in the user menu, settings tabs to create, join and manage them (profile and logo, members in a TanStack Table with roles, bulk removal and pages, invitations, leaving and deleting), an accept-invitation view, and as options, teams with a team switcher and custom roles.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "@tanstack/react-query@5.108.4",
+        "@tanstack/react-router@1.170.46",
+        "@tanstack/react-table@9.3.1",
+        "@ui-sdk/react@0.1.0-beta.23",
+        "cn@^0.5.2",
+        "lucide-react@^1.84.0"
+      ],
+      "registryDependencies": [
+        "avatar",
+        "badge",
+        "button",
+        "checkbox",
+        "dropdown-menu",
+        "input",
+        "select",
+        "skeleton",
+        "spinner",
+        "table",
+        "xmlking/ui/auth",
+        "xmlking/ui/auth-settings",
+        "xmlking/ui/file-upload"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/auth/organization/organization.tsx",
+          "type": "registry:component",
+          "target": "components/auth/organization/organization.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/organization/organizations-tab.tsx",
+          "type": "registry:component",
+          "target": "components/auth/organization/organizations-tab.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/organization/organization-tab.tsx",
+          "type": "registry:component",
+          "target": "components/auth/organization/organization-tab.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/organization/organization-teams.tsx",
+          "type": "registry:component",
+          "target": "components/auth/organization/organization-teams.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/organization/organization-roles.tsx",
+          "type": "registry:component",
+          "target": "components/auth/organization/organization-roles.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/organization/organization-shared.tsx",
+          "type": "registry:component",
+          "target": "components/auth/organization/organization-shared.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/organization/organization-queries.ts",
+          "type": "registry:component",
+          "target": "components/auth/organization/organization-queries.ts"
+        },
+        {
+          "path": "packages/ui/src/components/auth/organization/organization-text.ts",
+          "type": "registry:component",
+          "target": "components/auth/organization/organization-text.ts"
+        },
+        {
+          "path": "packages/ui/src/components/auth/organization/organization-client.ts",
+          "type": "registry:component",
+          "target": "components/auth/organization/organization-client.ts"
+        },
+        {
+          "path": "packages/ui/src/components/auth/organization/slug.ts",
+          "type": "registry:component",
+          "target": "components/auth/organization/slug.ts"
+        }
+      ]
+    },
+    {
       "name": "auth-emails",
       "type": "registry:component",
       "title": "Auth Emails",
-      "description": "react-email templates for every email the auth suite's server sends: verify email, reset password, magic link, one-time code, email change, delete account, plus password-changed, email-changed and new sign-in alerts. One brand object restyles them all.",
+      "description": "react-email templates for every email the auth suite's server sends: verify email, reset password, magic link, one-time code, email change, delete account, organization invitation, plus password-changed, email-changed and new sign-in alerts. One brand object restyles them all.",
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
         "react-email@6.11.17"
@@ -549,6 +631,11 @@
           "path": "packages/ui/src/components/auth/emails/delete-account.tsx",
           "type": "registry:component",
           "target": "components/auth/emails/delete-account.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/emails/organization-invitation.tsx",
+          "type": "registry:component",
+          "target": "components/auth/emails/organization-invitation.tsx"
         },
         {
           "path": "packages/ui/src/components/auth/emails/password-changed.tsx",

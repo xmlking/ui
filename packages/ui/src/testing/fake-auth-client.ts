@@ -15,6 +15,14 @@ import type {
 import type { AnonymousClient } from "@/registry/ui-sdk/components/auth/anonymous/anonymous-client";
 import type { LastLoginMethodClient } from "@/registry/ui-sdk/components/auth/last-login-method/last-login-method-client";
 import type { MultiSessionClient } from "@/registry/ui-sdk/components/auth/multi-session/multi-session-client";
+import type {
+  OrganizationRolesClient,
+  OrganizationTeamsClient,
+} from "@/registry/ui-sdk/components/auth/organization/organization-client";
+import {
+  createFakeOrganization,
+  type FakeOrganizationSeed,
+} from "@/registry/ui-sdk/testing/fake-organization";
 import type { TwoFactorClient } from "@/registry/ui-sdk/components/auth/two-factor/two-factor-client";
 import type { UsernameClient } from "@/registry/ui-sdk/components/auth/username/username-client";
 
@@ -55,6 +63,7 @@ export type SentEmail = {
     | "verification-otp"
     | "reset-password-otp"
     | "change-email-otp"
+    | "organization-invitation"
     | "delete-account";
   token: string;
 };
@@ -82,6 +91,10 @@ export type FakeAuthOptions = {
   captchaToken?: string;
   /** The sign-in method this "device" used last, like `"github"`. */
   lastLoginMethod?: string;
+  /** Organizations, with members by seeded email, for the organization plugin. */
+  organizations?: FakeOrganizationSeed[];
+  /** The slug of `signedInAs`'s active organization. */
+  activeOrganization?: string;
 };
 
 type WithFetchOptions = { fetchOptions?: { headers?: Record<string, string> } };
@@ -118,6 +131,8 @@ export function createFakeAuthClient({
   emailVerificationOtp = false,
   captchaToken,
   lastLoginMethod: lastMethodSeed,
+  organizations: organizationSeeds,
+  activeOrganization,
 }: FakeAuthOptions = {}) {
   const users = new Map<string, StoredUser>();
   const sessions: Session[] = [];
@@ -309,6 +324,20 @@ export function createFakeAuthClient({
     const user = addUser(seed);
     for (const agent of seed.otherSessions ?? []) startSession(user, agent);
   }
+  const organization = createFakeOrganization(
+    {
+      call,
+      me: () => {
+        const stored = currentUser();
+        return stored && current ? { user: stored.user, session: current } : undefined;
+      },
+      userByEmail: (email) => users.get(email)?.user,
+      userById: (userId) => [...users.values()].find(({ user }) => user.id === userId)?.user,
+      sendInvitation: (to, invitationId) => send(to, "organization-invitation", invitationId),
+    },
+    organizationSeeds,
+  );
+
   if (signedInAs) {
     const stored = users.get(signedInAs);
     if (!stored) throw new Error(`createFakeAuthClient: no seeded user ${signedInAs}`);
@@ -317,6 +346,7 @@ export function createFakeAuthClient({
       undefined,
       staleSession ? new Date(Date.now() - 2 * FRESH_AGE_MS) : undefined,
     );
+    if (activeOrganization) organization.activate(current, activeOrganization);
   }
 
   const client = {
@@ -618,6 +648,7 @@ export function createFakeAuthClient({
         }),
     },
     getLastUsedLoginMethod: () => lastMethod,
+    organization: organization.api,
     multiSession: {
       listDeviceSessions: () =>
         signedIn(() => {
@@ -721,6 +752,8 @@ export function createFakeAuthClient({
         }),
     },
   } satisfies AuthClient &
+    OrganizationTeamsClient &
+    OrganizationRolesClient &
     AnonymousClient &
     LastLoginMethodClient &
     MultiSessionClient &
@@ -766,6 +799,10 @@ export function createFakeAuthClient({
     backupCodes(email: string) {
       return [...(users.get(email)?.backupCodes ?? [])];
     },
+    /** An organization's members, by email and role. */
+    membersOf: organization.membersOf,
+    hasOrganization: organization.hasOrganization,
+    teamsOf: organization.teamsOf,
     /** Whether an account with this email exists, like after deleting it. */
     hasUser(email: string) {
       return users.has(email);

@@ -11,17 +11,18 @@ description: react-email templates for every email the auth server sends, in one
 
 It installs `components/auth/emails/` and needs nothing else from the auth suite, so it works with any Better Auth server.
 
-| Template                 | For                                                                      | Lasts, by default |
-| ------------------------ | ------------------------------------------------------------------------ | ----------------- |
-| `EmailVerificationEmail` | `emailVerification.sendVerificationEmail`                                | 1 hour            |
-| `ResetPasswordEmail`     | `emailAndPassword.sendResetPassword`                                     | 1 hour            |
-| `MagicLinkEmail`         | the magic link plugin's `sendMagicLink`                                  | 5 minutes         |
-| `OtpEmail`               | email OTP's `sendVerificationOTP`, and two-factor's `otpOptions.sendOTP` | 5 minutes         |
-| `EmailChangeEmail`       | `user.changeEmail.sendChangeEmailConfirmation`                           | 1 hour            |
-| `DeleteAccountEmail`     | `user.deleteUser.sendDeleteAccountVerification`                          | 1 day             |
-| `PasswordChangedEmail`   | `emailAndPassword.onPasswordReset`, or your own hook                     |                   |
-| `EmailChangedEmail`      | `databaseHooks.user.update.after`, to the old address                    |                   |
-| `NewSignInEmail`         | `databaseHooks.session.create.after`                                     |                   |
+| Template                      | For                                                                      | Lasts, by default |
+| ----------------------------- | ------------------------------------------------------------------------ | ----------------- |
+| `EmailVerificationEmail`      | `emailVerification.sendVerificationEmail`                                | 1 hour            |
+| `ResetPasswordEmail`          | `emailAndPassword.sendResetPassword`                                     | 1 hour            |
+| `MagicLinkEmail`              | the magic link plugin's `sendMagicLink`                                  | 5 minutes         |
+| `OtpEmail`                    | email OTP's `sendVerificationOTP`, and two-factor's `otpOptions.sendOTP` | 5 minutes         |
+| `EmailChangeEmail`            | `user.changeEmail.sendChangeEmailConfirmation`                           | 1 hour            |
+| `OrganizationInvitationEmail` | the organization plugin's `sendInvitationEmail`                          | 48 hours          |
+| `DeleteAccountEmail`          | `user.deleteUser.sendDeleteAccountVerification`                          | 1 day             |
+| `PasswordChangedEmail`        | `emailAndPassword.onPasswordReset`, or your own hook                     |                   |
+| `EmailChangedEmail`           | `databaseHooks.user.update.after`, to the old address                    |                   |
+| `NewSignInEmail`              | `databaseHooks.session.create.after`                                     |                   |
 
 The defaults match better-auth's; pass `expiresInMinutes` if you change its `expiresIn`.
 

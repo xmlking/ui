@@ -52,6 +52,7 @@ const SUBJECTS: Record<FakeAuthClient["outbox"][number]["kind"], string> = {
   "verification-otp": "Your verification code",
   "reset-password-otp": "Your password reset code",
   "change-email-otp": "Your email change code",
+  "organization-invitation": "You're invited to an organization",
   "delete-account": "Confirm deleting your account",
 };
 
@@ -72,6 +73,8 @@ function Inbox({ client }: { client: FakeAuthClient }) {
       client.openMagicLink(mail.token);
       await queryClient.invalidateQueries({ queryKey: authKeys.all });
       await navigate({ href: "/" });
+    } else if (mail.kind === "organization-invitation") {
+      await navigate({ href: `/auth/accept-invitation?id=${mail.token}` });
     } else if (mail.kind === "delete-account") {
       client.openDeleteLink(mail.token);
       await queryClient.invalidateQueries({ queryKey: authKeys.all });

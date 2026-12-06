@@ -1,3 +1,4 @@
+import { OrganizationInvitationEmail } from "@xmlking/ui/components/auth/emails/organization-invitation";
 import { DeleteAccountEmail } from "@xmlking/ui/components/auth/emails/delete-account";
 import { EmailChangeEmail } from "@xmlking/ui/components/auth/emails/email-change";
 import { EmailChangedEmail } from "@xmlking/ui/components/auth/emails/email-changed";
@@ -41,6 +42,15 @@ const templates = {
       oldEmail="ada@example.com"
       request={request}
       secureUrl="https://example.com/auth/forgot-password"
+    />
+  ),
+  "Organization invitation": (
+    <OrganizationInvitationEmail
+      email="grace@example.com"
+      inviter="Ada Lovelace"
+      organizationName="Analytical Engines"
+      role="Admin"
+      url={url}
     />
   ),
   "Delete account": <DeleteAccountEmail email="ada@example.com" request={request} url={url} />,

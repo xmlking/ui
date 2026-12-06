@@ -90,6 +90,12 @@ export function useAuthMutation<TVariables = void, TData = unknown>(
     ...options,
     onSuccess: async (...args) => {
       await Promise.all(invalidates.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+      // Invalidating only refetches queries in use. The session must be current even unused:
+      // a sign in navigates next, and the page it lands on reads the session from the cache.
+      const session = authKeys.session();
+      if (invalidates.some((key) => session.join().startsWith(key.join()))) {
+        await queryClient.refetchQueries({ queryKey: session, type: "all" });
+      }
       if (successMessage) toast.success(successMessage);
       await onSuccess?.(...args);
     },

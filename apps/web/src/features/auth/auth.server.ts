@@ -10,9 +10,17 @@ import {
   lastLoginMethod,
   magicLink,
   multiSession,
+  organization,
   twoFactor,
   username,
 } from "better-auth/plugins";
+import { createAccessControl } from "better-auth/plugins/access";
+import {
+  adminAc,
+  defaultStatements,
+  memberAc,
+  ownerAc,
+} from "better-auth/plugins/organization/access";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 
 import { emails } from "./emails.server";
@@ -27,6 +35,14 @@ if (!process.env.BETTER_AUTH_SECRET && process.env.NODE_ENV === "production") {
 }
 
 mkdirSync(".data", { recursive: true });
+
+// Dynamic access control needs the statements as an instance; the roles keep the defaults.
+const ac = createAccessControl(defaultStatements);
+const roles = {
+  owner: ac.newRole(ownerAc.statements),
+  admin: ac.newRole(adminAc.statements),
+  member: ac.newRole(memberAc.statements),
+};
 
 const github =
   process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET
@@ -133,6 +149,24 @@ export const auth = betterAuth({
             ctx?.request,
           ),
       },
+    }),
+    organization({
+      ac,
+      roles,
+      teams: { enabled: true },
+      // Custom roles per organization, made in its settings.
+      dynamicAccessControl: { enabled: true },
+      sendInvitationEmail: ({ id, email, role, organization, inviter }, request) =>
+        emails.organizationInvitation(
+          {
+            email,
+            url: `${baseURL}/auth/accept-invitation?id=${id}`,
+            organizationName: organization.name,
+            inviter: inviter.user.name || inviter.user.email,
+            role,
+          },
+          request,
+        ),
     }),
     // Guests: "Continue as guest", linked to the real account when they sign up or in.
     anonymous(),

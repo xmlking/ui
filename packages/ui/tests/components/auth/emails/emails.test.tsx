@@ -7,6 +7,10 @@ import {
 } from "@/registry/ui-sdk/components/auth/emails/delete-account";
 import { EmailChangedEmail } from "@/registry/ui-sdk/components/auth/emails/email-changed";
 import { duration, fill } from "@/registry/ui-sdk/components/auth/emails/email-layout";
+import {
+  OrganizationInvitationEmail,
+  organizationInvitationText,
+} from "@/registry/ui-sdk/components/auth/emails/organization-invitation";
 import { MagicLinkEmail, magicLinkText } from "@/registry/ui-sdk/components/auth/emails/magic-link";
 import { NewSignInEmail } from "@/registry/ui-sdk/components/auth/emails/new-sign-in";
 import { OtpEmail } from "@/registry/ui-sdk/components/auth/emails/otp";
@@ -118,6 +122,29 @@ describe("auth emails", () => {
     expect(fill(deleteAccountText.subject, { app: "Acme" })).toBe(
       "Confirm deleting your Acme account",
     );
+  });
+
+  it("invites to an organization, naming who invited and the role", async () => {
+    const html = await render(
+      <OrganizationInvitationEmail
+        email="grace@example.com"
+        inviter="Ada Lovelace"
+        organizationName="Analytical Engines"
+        role="Admin"
+        url="https://x.example/auth/accept-invitation?id=1"
+      />,
+    );
+    expect(text(html)).toContain("Join Analytical Engines");
+    expect(text(html)).toContain("Ada Lovelace invited you to join Analytical Engines");
+    expect(text(html)).toContain("as Admin");
+    expect(text(html)).toContain("Expires in 48 hours");
+    expect(
+      fill(organizationInvitationText.subject, {
+        inviter: "Ada",
+        organization: "Engines",
+        app: "Acme",
+      }),
+    ).toBe("Ada invited you to Engines on Acme");
   });
 
   it("says how long things last in words", () => {

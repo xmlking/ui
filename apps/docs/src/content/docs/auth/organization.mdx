@@ -1,0 +1,59 @@
+---
+title: Organization
+description: Organizations with members, roles, invitations and teams, and a switcher in the user menu.
+---
+
+<ComponentPreview name="organization" />
+
+## Installation
+
+<InstallCommand items="auth-organization" />
+
+It needs [`auth-settings`](/docs/auth/settings), whose tabs it adds to.
+
+## Setup
+
+Add better-auth's `organization` plugin on the server, with a `sendInvitationEmail` that links to the accept-invitation view, and `organizationClient()` on the client:
+
+```ts title="auth.ts"
+organization({
+  sendInvitationEmail: ({ id, email, organization, inviter, role }) =>
+    sendEmail(email, `${baseURL}/auth/accept-invitation?id=${id}`),
+});
+```
+
+```ts title="src/lib/auth-client.ts"
+import { organizationClient } from "better-auth/client/plugins";
+import { createAuthClient } from "better-auth/react";
+import { organizationPlugin } from "@/components/auth/organization/organization";
+
+export const authClient = createAuthClient({ plugins: [organizationClient()] });
+export const authPlugins = [organizationPlugin(authClient)];
+```
+
+[`OrganizationInvitationEmail`](/docs/auth/emails) is a template for that email.
+
+## Behavior
+
+- **User menu**: an Organization submenu to switch between the personal account and each organization, open the active one's settings, or create one.
+- **Organizations tab** (`/settings/organizations`): create an organization, with a slug that follows the name until it's edited and is checked as it's typed; the user's organizations, to switch to; and the invitations they've received, to accept or decline.
+- **Organization tab** (`/settings/organization`): the active organization's logo, name and slug; its members in a [TanStack Table](https://tanstack.com/table), ten to a page, with their roles, removal one at a time or by selection; inviting by email with a role; pending invitations to cancel; leaving, and deleting by typing the slug.
+- **Accept invitation** (`/auth/accept-invitation?id=…`): who's inviting, to what and as which role. A signed-out visitor signs in first and comes back.
+
+Actions show only to roles that may take them, checked in the browser with the client's `checkRolePermission`; the server still decides. Logos are stored like [avatars](/docs/auth/settings#cards), through `avatar.upload`.
+
+## Teams and custom roles
+
+```ts
+organizationPlugin(authClient, { teams: true, roles: true });
+```
+
+`teams` adds a Teams card, to create teams and choose their members, and a Team submenu in the user menu. `roles` adds a Roles card, to create roles from permissions with better-auth's dynamic access control; the new roles join the role pickers. Each needs the matching option on the server and in `organizationClient()`, which the types check:
+
+```ts
+organizationClient({ teams: { enabled: true }, dynamicAccessControl: { enabled: true } });
+```
+
+Dynamic access control needs an `ac` on the server; with your own statements, pass them as `statements` too. A custom role's permissions aren't known in the browser, so its members see the actions the built-in roles see and the server answers the rest.
+
+Text is in the `organization`, `teams` and `roles` namespaces.

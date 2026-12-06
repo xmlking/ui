@@ -12,6 +12,10 @@ import {
   emailVerificationText,
   EmailVerificationEmail,
 } from "@xmlking/ui/components/auth/emails/email-verification";
+import {
+  OrganizationInvitationEmail,
+  organizationInvitationText,
+} from "@xmlking/ui/components/auth/emails/organization-invitation";
 import { MagicLinkEmail, magicLinkText } from "@xmlking/ui/components/auth/emails/magic-link";
 import { NewSignInEmail, newSignInText } from "@xmlking/ui/components/auth/emails/new-sign-in";
 import { OtpEmail, type OtpPurpose, otpText } from "@xmlking/ui/components/auth/emails/otp";
@@ -148,6 +152,30 @@ export const emails = {
         secureUrl={`${brand.url}/auth/forgot-password`}
       />,
       {},
+    ),
+
+  organizationInvitation: (
+    {
+      email,
+      url,
+      organizationName,
+      inviter,
+      role,
+    }: { email: string; url: string; organizationName: string; inviter: string; role: string },
+    _request?: Request,
+  ) =>
+    send(
+      email,
+      subject(organizationInvitationText.subject, { inviter, organization: organizationName }),
+      <OrganizationInvitationEmail
+        brand={brand}
+        email={email}
+        inviter={inviter}
+        organizationName={organizationName}
+        role={role.charAt(0).toUpperCase() + role.slice(1)}
+        url={url}
+      />,
+      { url },
     ),
 
   deleteAccount: ({ email, url }: { email: string; url: string }, request?: Request) =>

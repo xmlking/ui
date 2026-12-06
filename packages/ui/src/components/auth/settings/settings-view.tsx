@@ -18,14 +18,14 @@ import { UpdateNameCard } from "@/registry/ui-sdk/components/auth/settings/updat
 import type { User } from "@/registry/ui-sdk/lib/auth/auth-client";
 import { useAuth, useLocalization } from "@/registry/ui-sdk/lib/auth/auth-provider";
 import { settingsTabs, useAuthPaths } from "@/registry/ui-sdk/lib/auth/paths";
-import type { BuiltInSettingsCard, SettingsTab } from "@/registry/ui-sdk/lib/auth/plugin";
+import type { BuiltInSettingsCard, BuiltInSettingsTab } from "@/registry/ui-sdk/lib/auth/plugin";
 import { useSession } from "@/registry/ui-sdk/lib/auth/queries";
 
-const isSettingsTab = (tab: string): tab is SettingsTab =>
+const isBuiltInTab = (tab: string): tab is BuiltInSettingsTab =>
   (settingsTabs as readonly string[]).includes(tab);
 
 const builtInCards: Record<
-  SettingsTab,
+  BuiltInSettingsTab,
   { id: BuiltInSettingsCard; Card: React.ComponentType<{ user: User }> }[]
 > = {
   account: [
@@ -45,7 +45,7 @@ const builtInCards: Record<
 /**
  * The account settings, one tab per route: `createFileRoute("/settings/$tab")` with
  * `<SettingsView tab={params.tab} />`. Signed-out visitors go to sign in and come back here.
- * Plugins add cards to a tab after the built-in ones.
+ * Plugins add cards to a tab after the built-in ones, and tabs of their own.
  */
 export function SettingsView({ tab, className }: { tab: string; className?: string }) {
   const { plugins } = useAuth();
@@ -53,7 +53,11 @@ export function SettingsView({ tab, className }: { tab: string; className?: stri
   const paths = useAuthPaths();
   const session = useSession();
 
-  if (!isSettingsTab(tab)) throw notFound();
+  const tabs = [
+    ...settingsTabs.map((id): { id: string; label: React.ReactNode } => ({ id, label: text[id] })),
+    ...plugins.flatMap((plugin) => plugin.settingsTabs ?? []),
+  ];
+  if (!tabs.some(({ id }) => id === tab)) throw notFound();
   if (session.isPending) {
     return <Skeleton className={cn("h-96 w-full max-w-2xl", className)} />;
   }
@@ -71,7 +75,7 @@ export function SettingsView({ tab, className }: { tab: string; className?: stri
   );
   // A plugin's card takes the place of the built-in card it replaces; the rest go after.
   const cards: React.ReactNode[] = [
-    ...builtInCards[tab].map(({ id, Card }) => {
+    ...(isBuiltInTab(tab) ? builtInCards[tab] : []).map(({ id, Card }) => {
       const replacement = entries.find((entry) => entry.replaces === id);
       return replacement ? (
         <replacement.component key={replacement.key} />
@@ -89,13 +93,9 @@ export function SettingsView({ tab, className }: { tab: string; className?: stri
       <h1 className="text-2xl font-semibold">{text.title}</h1>
       <Tabs value={tab}>
         <TabsList>
-          {settingsTabs.map((value) => (
-            <TabsTrigger
-              key={value}
-              render={<RouterLink href={paths.settingsTab(value)} />}
-              value={value}
-            >
-              {text[value]}
+          {tabs.map(({ id, label }) => (
+            <TabsTrigger key={id} render={<RouterLink href={paths.settingsTab(id)} />} value={id}>
+              {label}
             </TabsTrigger>
           ))}
         </TabsList>

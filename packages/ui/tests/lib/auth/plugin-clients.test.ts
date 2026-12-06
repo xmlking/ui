@@ -5,6 +5,7 @@ import {
   lastLoginMethodClient,
   magicLinkClient,
   multiSessionClient,
+  organizationClient,
   twoFactorClient,
   usernameClient,
 } from "better-auth/client/plugins";
@@ -14,6 +15,11 @@ import { expect, test } from "vite-plus/test";
 import type { AnonymousClient } from "@/registry/ui-sdk/components/auth/anonymous/anonymous-client";
 import type { LastLoginMethodClient } from "@/registry/ui-sdk/components/auth/last-login-method/last-login-method-client";
 import type { MultiSessionClient } from "@/registry/ui-sdk/components/auth/multi-session/multi-session-client";
+import type {
+  OrganizationClient,
+  OrganizationRolesClient,
+  OrganizationTeamsClient,
+} from "@/registry/ui-sdk/components/auth/organization/organization-client";
 import type { EmailOTPClient } from "@/registry/ui-sdk/components/auth/email-otp/email-otp-client";
 import type { MagicLinkClient } from "@/registry/ui-sdk/components/auth/magic-link/magic-link-client";
 import type { PasskeyClient } from "@/registry/ui-sdk/components/auth/passkey/passkey-client";
@@ -38,7 +44,22 @@ test("real clients with each client plugin satisfy the plugin contracts", () => 
     baseURL,
     plugins: [multiSessionClient()],
   });
+  const organization: OrganizationClient = createAuthClient({
+    baseURL,
+    plugins: [organizationClient()],
+  });
+  const teams: OrganizationTeamsClient = createAuthClient({
+    baseURL,
+    plugins: [organizationClient({ teams: { enabled: true } })],
+  });
+  const roles: OrganizationRolesClient = createAuthClient({
+    baseURL,
+    plugins: [organizationClient({ dynamicAccessControl: { enabled: true } })],
+  });
   expect([
+    organization,
+    teams,
+    roles,
     magicLink,
     emailOtp,
     username,
@@ -47,7 +68,7 @@ test("real clients with each client plugin satisfy the plugin contracts", () => 
     anonymous,
     lastLoginMethod,
     multiSession,
-  ]).toHaveLength(8);
+  ]).toHaveLength(11);
 });
 
 test("the fake implements every plugin", () => {
@@ -58,6 +79,8 @@ test("the fake implements every plugin", () => {
     TwoFactorClient &
     AnonymousClient &
     LastLoginMethodClient &
-    MultiSessionClient = createFakeAuthClient();
+    MultiSessionClient &
+    OrganizationTeamsClient &
+    OrganizationRolesClient = createFakeAuthClient();
   expect(typeof fake.twoFactor.verifyTotp).toBe("function");
 });

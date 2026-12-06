@@ -2,7 +2,11 @@ import type * as React from "react";
 
 import type { settingsTabs } from "@/registry/ui-sdk/lib/auth/paths";
 
-export type SettingsTab = (typeof settingsTabs)[number];
+/** The built-in settings tabs. */
+export type BuiltInSettingsTab = (typeof settingsTabs)[number];
+
+/** A settings tab: a built-in one, or one a plugin adds with `settingsTabs`. */
+export type SettingsTab = BuiltInSettingsTab | (string & {});
 
 /** The built-in settings cards a plugin's card can take the place of. */
 export type BuiltInSettingsCard =
@@ -41,6 +45,11 @@ export type AuthPlugin = {
     component: React.ComponentType;
     replaces?: BuiltInSettingsCard;
   }[];
+  /**
+   * Tabs added to the settings, after Account and Security, like `organization`. `label` can be
+   * an element that reads the plugin's text, so it follows `localization`.
+   */
+  settingsTabs?: { id: string; label: React.ReactNode }[];
   /** Items for the UserButton menu, after Settings, like an account switcher. */
   userMenuItems?: React.ComponentType[];
   /**

@@ -16,6 +16,7 @@
     "two-factor",
     "anonymous",
     "multi-session",
-    "last-login-method"
+    "last-login-method",
+    "organization"
   ]
 }

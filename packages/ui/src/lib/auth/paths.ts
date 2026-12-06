@@ -41,15 +41,17 @@ export function useSearchParam(name: string) {
 
 /**
  * Where to go after signing in: the URL's `redirect` param, else `redirectTo`. A redirect back
- * into the auth views is ignored: signing in to land on sign in again goes nowhere. The
- * `redirect` view is the exception: it's how a signed-out API callback comes back.
+ * into the built-in auth views is ignored: signing in to land on sign in again goes nowhere.
+ * The `redirect` view and plugins' views, like accepting an invitation, are followed: that's how
+ * a signed-out visitor comes back to them.
  */
 export function useRedirectTo() {
   const { basePath, redirectTo } = useAuth();
   const redirect = safeRedirect(useSearchParam("redirect"), redirectTo);
-  const redirectView = `${basePath}/${authViewPaths.redirect}`;
-  if (redirect === redirectView || redirect.startsWith(`${redirectView}?`)) return redirect;
-  return redirect === basePath || redirect.startsWith(`${basePath}/`) ? redirectTo : redirect;
+  if (redirect !== basePath && !redirect.startsWith(`${basePath}/`)) return redirect;
+  const view = redirect.slice(basePath.length + 1).split(/[?#/]/)[0] ?? "";
+  const builtIn = (Object.values(authViewPaths) as string[]).includes(view);
+  return builtIn && view !== authViewPaths.redirect ? redirectTo : redirect;
 }
 
 /**
