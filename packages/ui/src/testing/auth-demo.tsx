@@ -16,6 +16,7 @@ import * as React from "react";
 import { Button } from "@/registry/ui-sdk/components/ui/button";
 
 import { AuthView } from "@/registry/ui-sdk/components/auth/auth-view";
+import { SettingsView } from "@/registry/ui-sdk/components/auth/settings/settings-view";
 import { UserButton } from "@/registry/ui-sdk/components/auth/user-button";
 import { type AuthConfig, AuthProvider } from "@/registry/ui-sdk/lib/auth/auth-provider";
 import { useSession } from "@/registry/ui-sdk/lib/auth/queries";
@@ -102,7 +103,7 @@ export function AuthDemo({
     const rootRoute = createRootRoute({
       component: () => (
         <AuthProvider client={client} {...config}>
-          <div className="flex w-full max-w-sm flex-col gap-4">
+          <div className="flex w-full max-w-2xl flex-col gap-4">
             <AddressBar />
             <div className="flex justify-center">
               <Outlet />
@@ -120,6 +121,14 @@ export function AuthDemo({
           return <AuthView view={useParams({ strict: false }).view ?? ""} />;
         },
         notFoundComponent: () => <p className="text-sm">No such view.</p>,
+      }),
+      createRoute({
+        getParentRoute: () => rootRoute,
+        path: "settings/$tab",
+        component: function Settings() {
+          return <SettingsView tab={useParams({ strict: false }).tab ?? ""} />;
+        },
+        notFoundComponent: () => <p className="text-sm">No such tab.</p>,
       }),
       createRoute({ getParentRoute: () => rootRoute, path: "$", component: Home }),
     ]);
@@ -139,7 +148,7 @@ export function AuthDemo({
     () => true,
     () => false,
   );
-  if (!hydrated) return <div className="h-96 w-full max-w-sm" />;
+  if (!hydrated) return <div className="h-96 w-full max-w-2xl" />;
   return (
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />

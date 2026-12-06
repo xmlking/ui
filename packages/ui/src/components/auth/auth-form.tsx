@@ -90,13 +90,15 @@ const FIELD_OF_CODE: Record<string, string> = {
 
 /**
  * A failed call as an `onSubmitAsync` answer: on the field it's about, like an email that's
- * taken, else on the form. Either clears once the user edits a field.
+ * taken, else on the form. Either clears once the user edits a field. `fields` maps error
+ * codes to a form's own field names, like `{ INVALID_PASSWORD: "currentPassword" }`.
  */
-export function useSubmitError() {
+export function useSubmitError(fields: Record<string, string> = {}) {
   const { localization } = useAuth();
   return (error: unknown) => {
     const message = errorMessage(error, localization);
-    const field = isAuthError(error) && error.code ? FIELD_OF_CODE[error.code] : undefined;
+    const code = isAuthError(error) ? error.code : undefined;
+    const field = code ? (fields[code] ?? FIELD_OF_CODE[code]) : undefined;
     return field ? { fields: { [field]: message } } : { form: message, fields: {} };
   };
 }

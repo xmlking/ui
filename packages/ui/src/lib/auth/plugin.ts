@@ -1,6 +1,8 @@
 import type * as React from "react";
 
-export type SettingsTab = "account" | "security";
+import type { settingsTabs } from "@/registry/ui-sdk/lib/auth/paths";
+
+export type SettingsTab = (typeof settingsTabs)[number];
 
 /** What a plugin, like passkey or two-factor, adds to the auth views. */
 export type AuthPlugin = {

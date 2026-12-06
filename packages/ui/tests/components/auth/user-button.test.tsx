@@ -32,7 +32,7 @@ describe("UserButton", () => {
     await trigger.click();
     await expect
       .element(screen.getByRole("menuitem", { name: "Settings" }))
-      .toHaveAttribute("href", "/settings");
+      .toHaveAttribute("href", "/settings/account");
     await expect.element(screen.getByRole("menuitem", { name: "Billing" })).toBeVisible();
 
     await screen.getByRole("menuitem", { name: "Sign out" }).click();

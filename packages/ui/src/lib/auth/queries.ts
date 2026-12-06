@@ -26,8 +26,15 @@ export const sessionQueryOptions = (client: AuthClient) =>
     staleTime: 60_000,
   });
 
+/** The user's sessions, most recently active first. */
 export const sessionsQueryOptions = (client: AuthClient) =>
-  queryOptions({ queryKey: authKeys.sessions(), queryFn: () => unwrap(client.listSessions()) });
+  queryOptions({
+    queryKey: authKeys.sessions(),
+    queryFn: async () =>
+      (await unwrap(client.listSessions())).toSorted(
+        (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+      ),
+  });
 
 export const accountsQueryOptions = (client: AuthClient) =>
   queryOptions({ queryKey: authKeys.accounts(), queryFn: () => unwrap(client.listAccounts()) });

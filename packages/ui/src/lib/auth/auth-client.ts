@@ -56,7 +56,7 @@ export type AuthClient = {
   revokeSession: Call<{ token: string }>;
   revokeOtherSessions(): Promise<AuthResult<unknown>>;
   listAccounts(): Promise<AuthResult<LinkedAccount[]>>;
-  linkSocial: Call<{ provider: string; callbackURL?: string }>;
+  linkSocial: Call<{ provider: string; callbackURL?: string }, { redirect: boolean; url?: string }>;
   unlinkAccount: Call<{ accountId: string }>;
 };
 

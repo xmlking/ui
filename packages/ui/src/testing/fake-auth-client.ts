@@ -148,7 +148,7 @@ export function createFakeAuthClient({
     getSession: () =>
       call(() => {
         const stored = currentUser();
-        return ok(stored && current ? { user: stored.user, session: current } : null);
+        return ok(stored && current ? { user: { ...stored.user }, session: { ...current } } : null);
       }),
     signIn: {
       email: ({ email, password }) =>
@@ -265,7 +265,8 @@ export function createFakeAuthClient({
         revokeAllBut(session);
         return ok({ status: true });
       }),
-    listAccounts: () => signedIn(({ accounts }) => ok(accounts)),
+    // Copies, like a real response: a mutated array would look unchanged to TanStack Query.
+    listAccounts: () => signedIn(({ accounts }) => ok(accounts.map((linked) => ({ ...linked })))),
     linkSocial: ({ provider }) =>
       signedIn((stored) => {
         if (stored.accounts.some((linked) => linked.providerId === provider)) {

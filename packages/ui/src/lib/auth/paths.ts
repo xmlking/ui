@@ -12,6 +12,9 @@ export const authViewPaths = {
   signOut: "sign-out",
 } as const;
 
+/** The settings tabs, under `settingsPath`. */
+export const settingsTabs = ["account", "security"] as const;
+
 /**
  * `value` if it's a path on this site, else `fallback`. A `redirect` search param comes from
  * the URL, so anything that could leave the site, like `//evil.example`, is dropped.
@@ -54,7 +57,8 @@ export function useAuthPaths() {
     resetPassword: view(authViewPaths.resetPassword),
     verifyEmail: view(authViewPaths.verifyEmail),
     signOut: view(authViewPaths.signOut),
-    settings: settingsPath,
+    settings: `${settingsPath}/${settingsTabs[0]}`,
+    settingsTab: (tab: string) => `${settingsPath}/${tab}`,
     view,
     link: (path: string) => (redirect ? `${path}?${new URLSearchParams({ redirect })}` : path),
   };

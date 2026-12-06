@@ -32,7 +32,7 @@ const suites: {
     href: `${base}/docs/auth`,
     icon: <KeyRoundIcon />,
     description:
-      "Better Auth views on TanStack Query and Router: sign in, sign up, password reset, user menu.",
+      "Better Auth views on TanStack Query, Form and Table: sign in, sign up, password reset, settings.",
     install: "xmlking/ui/auth",
   },
 ];

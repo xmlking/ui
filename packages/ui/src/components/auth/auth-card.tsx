@@ -81,7 +81,12 @@ export function AuthLink({ className, ...props }: React.ComponentProps<typeof Ro
 /** Sends the browser to `href` once rendered, replacing the current entry. */
 export function RouterRedirect({ href }: { href: string }) {
   const navigate = useNavigate();
+  const navigated = React.useRef(false);
   React.useEffect(() => {
+    // While the navigation is pending this still renders, with an `href` built from the new
+    // location; following that would redirect again, nesting `?redirect=` without end.
+    if (navigated.current) return;
+    navigated.current = true;
     void navigate({ href, replace: true });
   }, [href, navigate]);
   return null;

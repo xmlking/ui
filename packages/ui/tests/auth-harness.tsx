@@ -14,6 +14,7 @@ import { onTestFinished } from "vite-plus/test";
 import { render } from "vitest-browser-react";
 
 import { AuthView } from "@/registry/ui-sdk/components/auth/auth-view";
+import { SettingsView } from "@/registry/ui-sdk/components/auth/settings/settings-view";
 import { type AuthConfig, AuthProvider } from "@/registry/ui-sdk/lib/auth/auth-provider";
 import {
   createFakeAuthClient,
@@ -24,7 +25,8 @@ import {
 /**
  * Renders `ui` the way an app does: inside a router (in memory, at `path`), a QueryClient and
  * an AuthProvider over a fake better-auth client. `/auth/$view` renders `<AuthView>`, so a
- * spec can start at `/auth/sign-in` and follow the views from there.
+ * spec can start at `/auth/sign-in` and follow the views from there; `/settings/$tab` renders
+ * `<SettingsView>`.
  */
 export async function renderWithAuth(
   ui: React.ReactNode,
@@ -58,6 +60,14 @@ export async function renderWithAuth(
         component: function View() {
           return <AuthView view={useParams({ strict: false }).view ?? ""} />;
         },
+      }),
+      createRoute({
+        getParentRoute: () => rootRoute,
+        path: "settings/$tab",
+        component: function Settings() {
+          return <SettingsView tab={useParams({ strict: false }).tab ?? ""} />;
+        },
+        notFoundComponent: () => <p>Not Found</p>,
       }),
       createRoute({ getParentRoute: () => rootRoute, path: "$", component: () => null }),
     ]),

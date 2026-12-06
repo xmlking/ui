@@ -145,6 +145,68 @@
       "docs": "Wrap your app in <AuthProvider client={authClient}>, inside its QueryClientProvider and TanStack Router, then render <AuthView view={params.view} /> from an /auth/$view route."
     },
     {
+      "name": "auth-settings",
+      "type": "registry:component",
+      "title": "Auth Settings",
+      "description": "Account settings on TanStack Query, Form and Table: name, email, password, signed-in devices and connected accounts, in Account and Security tabs that plugins can add cards to.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "@tanstack/react-query@5.108.4",
+        "@tanstack/react-router@1.170.46",
+        "@tanstack/react-table@9.3.1",
+        "@ui-sdk/react@0.1.0-beta.23",
+        "cn@^0.5.2",
+        "lucide-react@^1.84.0"
+      ],
+      "registryDependencies": [
+        "badge",
+        "button",
+        "card",
+        "skeleton",
+        "spinner",
+        "table",
+        "tabs",
+        "xmlking/ui/auth"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/auth/settings/settings-view.tsx",
+          "type": "registry:component",
+          "target": "components/auth/settings/settings-view.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/settings/settings-card.tsx",
+          "type": "registry:component",
+          "target": "components/auth/settings/settings-card.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/settings/update-name-card.tsx",
+          "type": "registry:component",
+          "target": "components/auth/settings/update-name-card.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/settings/change-email-card.tsx",
+          "type": "registry:component",
+          "target": "components/auth/settings/change-email-card.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/settings/change-password-card.tsx",
+          "type": "registry:component",
+          "target": "components/auth/settings/change-password-card.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/settings/sessions-card.tsx",
+          "type": "registry:component",
+          "target": "components/auth/settings/sessions-card.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/settings/linked-accounts-card.tsx",
+          "type": "registry:component",
+          "target": "components/auth/settings/linked-accounts-card.tsx"
+        }
+      ]
+    },
+    {
       "name": "form",
       "type": "registry:component",
       "title": "Form",

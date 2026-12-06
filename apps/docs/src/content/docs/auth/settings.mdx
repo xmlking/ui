@@ -1,0 +1,47 @@
+---
+title: Settings
+description: Account and security settings, with the user's devices in a TanStack Table.
+---
+
+<ComponentPreview name="settings" />
+
+## Installation
+
+<InstallCommand items="auth-settings" />
+
+It installs `components/auth/settings/` and needs the [`auth`](/docs/auth) item.
+
+## Usage
+
+One route serves both tabs. `SettingsView` picks the tab from the path segment, so each tab has its own URL and the browser's back button moves between them:
+
+```tsx title="src/routes/settings/$tab.tsx"
+import { createFileRoute } from "@tanstack/react-router";
+import { SettingsView } from "@/components/auth/settings/settings-view";
+
+export const Route = createFileRoute("/settings/$tab")({
+  component: SettingsPage,
+  notFoundComponent: () => <p>Page not found</p>,
+});
+
+function SettingsPage() {
+  const { tab } = Route.useParams();
+  return <SettingsView tab={tab} />;
+}
+```
+
+`/settings/account` and `/settings/security` are the tabs, under `settingsPath`; the user menu's Settings item opens the first. A signed-out visitor goes to sign in and comes back.
+
+| Tab      | Cards                                  |
+| -------- | -------------------------------------- |
+| Account  | Name, email                            |
+| Security | Password, sessions, connected accounts |
+
+Each card is also exported on its own, like `<SessionsCard />`, to compose your own page. Plugins add cards to a tab after these, through their `settings`.
+
+## Cards
+
+- **Email** needs `user.changeEmail.enabled` on the server. better-auth changes an unverified email at once and otherwise emails a confirmation link to the new address; the toast says which happened.
+- **Password** asks for the current one and signs out other devices unless the user unticks it. An account made with a social provider has no password; the card offers to email a link to set one, through better-auth's password reset.
+- **Sessions** lists the devices signed in, as "Firefox on Linux", most recently active first, in a [TanStack Table](https://tanstack.com/table). Each other device can be signed out, or all of them at once. This device signs out from the user menu.
+- **Connected accounts** shows the `socialProviders`, and only when there are some. better-auth won't disconnect the last way to sign in, and the card says why.

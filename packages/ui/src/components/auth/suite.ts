@@ -34,5 +34,20 @@ export default defineSuite({
     ],
     docs: "Wrap your app in <AuthProvider client={authClient}>, inside its QueryClientProvider and TanStack Router, then render <AuthView view={params.view} /> from an /auth/$view route.",
   },
-  items: {},
+  items: {
+    "auth-settings": {
+      title: "Auth Settings",
+      description:
+        "Account settings on TanStack Query, Form and Table: name, email, password, signed-in devices and connected accounts, in Account and Security tabs that plugins can add cards to.",
+      files: [
+        "settings/settings-view.tsx",
+        "settings/settings-card.tsx",
+        "settings/update-name-card.tsx",
+        "settings/change-email-card.tsx",
+        "settings/change-password-card.tsx",
+        "settings/sessions-card.tsx",
+        "settings/linked-accounts-card.tsx",
+      ],
+    },
+  },
 });
