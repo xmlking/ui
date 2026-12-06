@@ -22,7 +22,9 @@ export type LinkedAccount = {
   scopes: string[];
 };
 
-type Call<Input, Output = unknown> = (input: Input) => Promise<AuthResult<Output>>;
+/** One better-auth client call: what plugin contracts are made of. */
+export type AuthCall<Input, Output = unknown> = (input: Input) => Promise<AuthResult<Output>>;
+type Call<Input, Output = unknown> = AuthCall<Input, Output>;
 
 /**
  * The part of a better-auth client (`createAuthClient()` from `better-auth/react`) the auth

@@ -1,0 +1,45 @@
+---
+title: Two-Factor
+description: A second step after the password, with an authenticator app, an emailed code or a backup code.
+---
+
+<ComponentPreview name="two-factor" />
+
+## Installation
+
+<InstallCommand items="auth-two-factor" />
+
+It needs the [settings](/docs/auth/settings) item for its card.
+
+## Setup
+
+Add better-auth's `twoFactor` plugin on the server, with `otpOptions.sendOTP` if users can get codes by email, and `twoFactorClient()` on the client:
+
+```ts title="src/lib/auth-client.ts"
+import { twoFactorClient } from "better-auth/client/plugins";
+import { createAuthClient } from "better-auth/react";
+import { twoFactorPlugin } from "@/components/auth/two-factor/two-factor";
+
+export const authClient = createAuthClient({ plugins: [twoFactorClient()] });
+export const authPlugins = [twoFactorPlugin(authClient)];
+```
+
+Leave out `twoFactorClient`'s `onTwoFactorRedirect`: the plugin does the redirect, keeping the `redirect` param.
+
+## Sign in
+
+When a password sign in answers that a second factor is needed, sign in goes to the `two-factor` view instead of finishing. It takes the 6-digit code from an authenticator app, and submits once it's complete. The user can switch to an emailed code or a backup code, and can trust the device so it isn't asked again for a while. better-auth asks for the second factor after password sign ins, by email or username.
+
+Any plugin can continue a sign in this way, through `afterSignIn`.
+
+## Settings
+
+The Security tab gets a Two-factor card with an On or Off badge:
+
+1. **Turn on** asks for the password, then shows a QR code for the authenticator app, with the key to type in instead. A code from the app confirms it.
+2. It then shows 10 backup codes, once, with a button to copy them.
+3. **New backup codes** and **Turn off** ask for the password again.
+
+A server set up to send codes only by email is on as soon as the password is confirmed, with no QR code. The QR code is drawn by [uqr](https://github.com/unjs/uqr), the item's one dependency.
+
+Text is in the `twoFactor` namespace.

@@ -11,6 +11,11 @@ export type AuthPlugin = {
   signInMethods?: React.ComponentType[];
   /** Extra auth views by path segment, like `magic-link`, rendered by `<AuthView>`. */
   views?: Record<string, React.ComponentType<{ className?: string }>>;
+  /**
+   * Looks at what a password sign in answered and names the view to continue in, like
+   * `two-factor`, instead of finishing. Return `undefined` to let the next plugin decide.
+   */
+  afterSignIn?: (data: unknown) => string | undefined;
   /** Cards added to a settings tab, after the built-in ones. */
   settings?: { tab: SettingsTab; component: React.ComponentType }[];
 };

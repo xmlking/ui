@@ -1,5 +1,17 @@
 {
   "title": "Auth",
   "defaultOpen": true,
-  "pages": ["sign-in", "sign-up", "password-reset", "user-button", "settings"]
+  "pages": [
+    "sign-in",
+    "sign-up",
+    "password-reset",
+    "user-button",
+    "settings",
+    "---Plugins---",
+    "magic-link",
+    "email-otp",
+    "username",
+    "passkey",
+    "two-factor"
+  ]
 }

@@ -1,0 +1,29 @@
+---
+title: Email OTP
+description: Passwordless sign in with a one-time code emailed to the user.
+---
+
+<ComponentPreview name="email-otp" />
+
+## Installation
+
+<InstallCommand items="auth-email-otp" />
+
+## Setup
+
+Add better-auth's `emailOTP` plugin on the server, with a `sendVerificationOTP` that emails the code, and `emailOTPClient()` on the client:
+
+```ts title="src/lib/auth-client.ts"
+import { emailOTPClient } from "better-auth/client/plugins";
+import { createAuthClient } from "better-auth/react";
+import { emailOtpPlugin } from "@/components/auth/email-otp/email-otp";
+
+export const authClient = createAuthClient({ plugins: [emailOTPClient()] });
+export const authPlugins = [emailOtpPlugin(authClient)];
+```
+
+## Behavior
+
+Sign in gets an "Email me a code" button, which opens the `email-otp` view. It asks for the email, then the 6-digit code, and signs in as soon as the last digit is typed; a new address signs up. A wrong, expired or overused code shows on the code field. The user can ask for a new code after a minute, or go back and use another email.
+
+Text is in the `emailOtp` namespace.

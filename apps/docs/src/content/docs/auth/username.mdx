@@ -1,0 +1,36 @@
+---
+title: Username
+description: Sign in with a username or an email, and pick a username at sign up.
+---
+
+<ComponentPreview name="username" />
+
+## Installation
+
+<InstallCommand items="auth-username" />
+
+## Setup
+
+Add better-auth's `username` plugin on the server and `usernameClient()` on the client:
+
+```ts title="src/lib/auth-client.ts"
+import { usernameClient } from "better-auth/client/plugins";
+import { createAuthClient } from "better-auth/react";
+import { usernamePlugin } from "@/components/auth/username/username";
+
+export const authClient = createAuthClient({ plugins: [usernameClient()] });
+export const authPlugins = [usernamePlugin(authClient, { minLength: 3, maxLength: 30 })];
+```
+
+Match `minLength` and `maxLength` to the server's `minUsernameLength` and `maxUsernameLength`.
+
+## Behavior
+
+The plugin replaces the `sign-in` and `sign-up` views with the same cards, changed in two places:
+
+- **Sign in** takes "Username or email": anything with an `@` signs in by email, the rest by username.
+- **Sign up** adds a Username field between the email and the password. It checks the username's form, then asks the server whether it's free as the user types, so a taken name shows before they submit.
+
+Both build on the core views' extension points: `SignIn` takes an `identifier`, and `SignUp` takes extra `fields`, which also suits the server's `additionalFields`.
+
+Text is in the `username` namespace.

@@ -18,7 +18,7 @@ import { errorMessage, isAuthError } from "@/registry/ui-sdk/lib/auth/errors";
 import { format } from "@/registry/ui-sdk/lib/auth/localization";
 
 /** The server's answer to a submit, shown above the submit button. */
-function FormError() {
+export function FormError() {
   const form = useFormContext();
   return (
     <form.Subscribe selector={(state) => state.errorMap.onSubmit}>

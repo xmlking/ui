@@ -1,0 +1,32 @@
+---
+title: Passkey
+description: Sign in with a passkey, and manage passkeys in settings.
+---
+
+<ComponentPreview name="passkey" />
+
+## Installation
+
+<InstallCommand items="auth-passkey" />
+
+It needs the [settings](/docs/auth/settings) item for its card. Install `@better-auth/passkey` yourself: its client plugin runs the browser's WebAuthn prompt.
+
+## Setup
+
+Add `passkey()` from `@better-auth/passkey` on the server and `passkeyClient()` from `@better-auth/passkey/client` on the client:
+
+```ts title="src/lib/auth-client.ts"
+import { passkeyClient } from "@better-auth/passkey/client";
+import { createAuthClient } from "better-auth/react";
+import { passkeyPlugin } from "@/components/auth/passkey/passkey";
+
+export const authClient = createAuthClient({ plugins: [passkeyClient()] });
+export const authPlugins = [passkeyPlugin(authClient)];
+```
+
+## Behavior
+
+- **Sign in** gets a "Sign in with a passkey" button, only in browsers with WebAuthn. It renders nothing on the server, so the first render matches.
+- **Settings, Security** gets a Passkeys card: each passkey with the date it was added, a button to add one, named after the browser, like "Chrome on macOS", and a button to remove each.
+
+Text is in the `passkey` namespace.

@@ -1,4 +1,4 @@
-import { useRouterState } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 
 import { useAuth } from "@/registry/ui-sdk/lib/auth/auth-provider";
 
@@ -60,7 +60,25 @@ export function useAuthPaths() {
     settings: `${settingsPath}/${settingsTabs[0]}`,
     settingsTab: (tab: string) => `${settingsPath}/${tab}`,
     view,
-    link: (path: string) => (redirect ? `${path}?${new URLSearchParams({ redirect })}` : path),
+    link: (path: string) =>
+      redirect
+        ? `${path}${path.includes("?") ? "&" : "?"}${new URLSearchParams({ redirect })}`
+        : path,
+  };
+}
+
+/**
+ * Finishes a sign in: a plugin may continue it in another view, like two-factor, else it goes
+ * to `redirect` or `redirectTo`.
+ */
+export function useFinishSignIn() {
+  const { plugins } = useAuth();
+  const paths = useAuthPaths();
+  const redirectTo = useRedirectTo();
+  const navigate = useNavigate();
+  return async (data: unknown) => {
+    const next = plugins.map((plugin) => plugin.afterSignIn?.(data)).find(Boolean);
+    await navigate({ href: next ? paths.link(paths.view(next)) : redirectTo });
   };
 }
 

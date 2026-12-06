@@ -1,0 +1,35 @@
+---
+title: Magic Link
+description: Passwordless sign in with a link emailed to the user.
+---
+
+<ComponentPreview name="magic-link" />
+
+## Installation
+
+<InstallCommand items="auth-magic-link" />
+
+## Setup
+
+Add better-auth's `magicLink` plugin on the server, with a `sendMagicLink` that emails the link, and `magicLinkClient()` on the client. Then create the auth plugin from that client, once, next to it:
+
+```ts title="src/lib/auth-client.ts"
+import { magicLinkClient } from "better-auth/client/plugins";
+import { createAuthClient } from "better-auth/react";
+import { magicLinkPlugin } from "@/components/auth/magic-link/magic-link";
+
+export const authClient = createAuthClient({ plugins: [magicLinkClient()] });
+export const authPlugins = [magicLinkPlugin(authClient)];
+```
+
+```tsx
+<AuthProvider client={authClient} plugins={authPlugins}>
+```
+
+`magicLinkPlugin` only accepts a client made with `magicLinkClient()`, so a missing client plugin is a type error rather than a broken button.
+
+## Behavior
+
+Sign in gets an "Email me a sign-in link" button, which opens the `magic-link` view. The link signs the user in, or signs them up if the address is new, and brings them back to the URL's `redirect` param, else `redirectTo`. A link that fails comes back to sign in with an `error` param, and the card says so. The view can send again after a minute.
+
+Text is in the `magicLink` namespace of `localization`.

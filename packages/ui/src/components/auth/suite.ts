@@ -49,5 +49,41 @@ export default defineSuite({
         "settings/linked-accounts-card.tsx",
       ],
     },
+    "auth-magic-link": {
+      title: "Auth Magic Link",
+      description:
+        "Passwordless sign in by emailed link, for better-auth's magic link plugin: a sign-in button and a view that sends the link.",
+      files: ["magic-link/magic-link.tsx", "magic-link/magic-link-client.ts"],
+    },
+    "auth-email-otp": {
+      title: "Auth Email OTP",
+      description:
+        "Passwordless sign in by emailed one-time code, for better-auth's email OTP plugin: a sign-in button and a view that sends the code, then takes it.",
+      files: ["email-otp/email-otp.tsx", "email-otp/email-otp-client.ts"],
+    },
+    "auth-username": {
+      title: "Auth Username",
+      description:
+        "Usernames, for better-auth's username plugin: sign in with a username or an email, and pick a username at sign up, checked as it's typed.",
+      files: ["username/username.tsx", "username/username-client.ts"],
+    },
+    "auth-passkey": {
+      title: "Auth Passkey",
+      description:
+        "Passkeys, for @better-auth/passkey: a sign-in button in browsers that support them and a settings card to add and remove them.",
+      files: ["passkey/passkey.tsx", "passkey/passkeys-card.tsx", "passkey/passkey-client.ts"],
+    },
+    "auth-two-factor": {
+      title: "Auth Two-Factor",
+      description:
+        "Two-factor authentication, for better-auth's two-factor plugin: the code step after signing in (authenticator app, emailed code or backup code) and a settings card that sets it up with a QR code.",
+      files: [
+        "two-factor/two-factor.tsx",
+        "two-factor/two-factor-card.tsx",
+        "two-factor/two-factor-form.tsx",
+        "two-factor/two-factor-client.ts",
+        "two-factor/qr-code.tsx",
+      ],
+    },
   },
 });

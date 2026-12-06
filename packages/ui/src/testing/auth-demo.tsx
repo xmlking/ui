@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -19,7 +19,8 @@ import { AuthView } from "@/registry/ui-sdk/components/auth/auth-view";
 import { SettingsView } from "@/registry/ui-sdk/components/auth/settings/settings-view";
 import { UserButton } from "@/registry/ui-sdk/components/auth/user-button";
 import { type AuthConfig, AuthProvider } from "@/registry/ui-sdk/lib/auth/auth-provider";
-import { useSession } from "@/registry/ui-sdk/lib/auth/queries";
+import type { AuthPlugin } from "@/registry/ui-sdk/lib/auth/plugin";
+import { authKeys, useSession } from "@/registry/ui-sdk/lib/auth/queries";
 import {
   createFakeAuthClient,
   type FakeAuthClient,
@@ -41,8 +42,18 @@ function AddressBar() {
   );
 }
 
+const SUBJECTS: Record<FakeAuthClient["outbox"][number]["kind"], string> = {
+  verification: "Verify your email",
+  "reset-password": "Reset your password",
+  "change-email": "Confirm your new email",
+  "magic-link": "Your sign-in link",
+  "sign-in-otp": "Your sign-in code",
+  "two-factor-otp": "Your two-factor code",
+};
+
 function Inbox({ client }: { client: FakeAuthClient }) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [, refresh] = React.useState(0);
   React.useEffect(() => {
     // The fake's outbox is a plain array; look at it again now and then.
@@ -50,14 +61,20 @@ function Inbox({ client }: { client: FakeAuthClient }) {
     return () => clearInterval(timer);
   }, []);
 
-  const open = (mail: FakeAuthClient["outbox"][number]) => {
+  const open = async (mail: FakeAuthClient["outbox"][number]) => {
     if (mail.kind === "reset-password") {
-      void navigate({ href: `/auth/reset-password?token=${mail.token}` });
-      return;
+      await navigate({ href: `/auth/reset-password?token=${mail.token}` });
+    } else if (mail.kind === "magic-link") {
+      client.openMagicLink(mail.token);
+      await queryClient.invalidateQueries({ queryKey: authKeys.all });
+      await navigate({ href: "/" });
+    } else if (mail.kind === "verification") {
+      client.verifyEmail(mail.to);
+      await navigate({ href: "/auth/sign-in" });
     }
-    client.verifyEmail(mail.to);
-    void navigate({ href: "/auth/sign-in" });
   };
+  // Codes are read, not clicked.
+  const isCode = (mail: FakeAuthClient["outbox"][number]) => mail.kind.endsWith("-otp");
 
   if (client.outbox.length === 0) return null;
   return (
@@ -66,13 +83,16 @@ function Inbox({ client }: { client: FakeAuthClient }) {
       {client.outbox.toReversed().map((mail) => (
         <Button
           className="justify-start"
+          disabled={mail.kind === "change-email"}
           key={mail.token}
-          onClick={() => open(mail)}
+          onClick={() => (isCode(mail) ? undefined : void open(mail))}
           size="sm"
           variant="ghost"
         >
           <MailIcon data-icon="inline-start" />
-          {mail.kind === "reset-password" ? "Reset your password" : "Verify your email"} · {mail.to}
+          {SUBJECTS[mail.kind]}
+          {isCode(mail) && <span className="font-mono font-semibold">{mail.token}</span>} ·{" "}
+          {mail.to}
         </Button>
       ))}
     </div>
@@ -96,13 +116,20 @@ const subscribe = () => () => {};
 export function AuthDemo({
   path,
   fake,
+  plugins,
   ...config
-}: Partial<Omit<AuthConfig, "client">> & { path: string; fake?: FakeAuthOptions }) {
+}: Partial<Omit<AuthConfig, "client" | "plugins">> & {
+  path: string;
+  fake?: FakeAuthOptions;
+  /** The plugins, made from the demo's fake client. */
+  plugins?: (client: FakeAuthClient) => AuthPlugin[];
+}) {
   const [{ queryClient, router }] = React.useState(() => {
     const client = createFakeAuthClient({ latency: 400, ...fake });
+    const made = plugins?.(client);
     const rootRoute = createRootRoute({
       component: () => (
-        <AuthProvider client={client} {...config}>
+        <AuthProvider client={client} plugins={made} {...config}>
           <div className="flex w-full max-w-2xl flex-col gap-4">
             <AddressBar />
             <div className="flex justify-center">

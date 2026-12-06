@@ -207,6 +207,171 @@
       ]
     },
     {
+      "name": "auth-magic-link",
+      "type": "registry:component",
+      "title": "Auth Magic Link",
+      "description": "Passwordless sign in by emailed link, for better-auth's magic link plugin: a sign-in button and a view that sends the link.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "@ui-sdk/react@0.1.0-beta.23",
+        "lucide-react@^1.84.0"
+      ],
+      "registryDependencies": [
+        "xmlking/ui/auth"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/auth/magic-link/magic-link.tsx",
+          "type": "registry:component",
+          "target": "components/auth/magic-link/magic-link.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/magic-link/magic-link-client.ts",
+          "type": "registry:component",
+          "target": "components/auth/magic-link/magic-link-client.ts"
+        }
+      ]
+    },
+    {
+      "name": "auth-email-otp",
+      "type": "registry:component",
+      "title": "Auth Email OTP",
+      "description": "Passwordless sign in by emailed one-time code, for better-auth's email OTP plugin: a sign-in button and a view that sends the code, then takes it.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "@tanstack/react-form@1.33.6",
+        "lucide-react@^1.84.0"
+      ],
+      "registryDependencies": [
+        "xmlking/ui/auth",
+        "xmlking/ui/form",
+        "xmlking/ui/otp-field",
+        "xmlking/ui/text-field"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/auth/email-otp/email-otp.tsx",
+          "type": "registry:component",
+          "target": "components/auth/email-otp/email-otp.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/email-otp/email-otp-client.ts",
+          "type": "registry:component",
+          "target": "components/auth/email-otp/email-otp-client.ts"
+        }
+      ]
+    },
+    {
+      "name": "auth-username",
+      "type": "registry:component",
+      "title": "Auth Username",
+      "description": "Usernames, for better-auth's username plugin: sign in with a username or an email, and pick a username at sign up, checked as it's typed.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "registryDependencies": [
+        "xmlking/ui/auth"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/auth/username/username.tsx",
+          "type": "registry:component",
+          "target": "components/auth/username/username.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/username/username-client.ts",
+          "type": "registry:component",
+          "target": "components/auth/username/username-client.ts"
+        }
+      ]
+    },
+    {
+      "name": "auth-passkey",
+      "type": "registry:component",
+      "title": "Auth Passkey",
+      "description": "Passkeys, for @better-auth/passkey: a sign-in button in browsers that support them and a settings card to add and remove them.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "@tanstack/react-query@5.108.4",
+        "lucide-react@^1.84.0"
+      ],
+      "registryDependencies": [
+        "button",
+        "skeleton",
+        "spinner",
+        "xmlking/ui/auth",
+        "xmlking/ui/auth-settings"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/auth/passkey/passkey.tsx",
+          "type": "registry:component",
+          "target": "components/auth/passkey/passkey.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/passkey/passkeys-card.tsx",
+          "type": "registry:component",
+          "target": "components/auth/passkey/passkeys-card.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/passkey/passkey-client.ts",
+          "type": "registry:component",
+          "target": "components/auth/passkey/passkey-client.ts"
+        }
+      ]
+    },
+    {
+      "name": "auth-two-factor",
+      "type": "registry:component",
+      "title": "Auth Two-Factor",
+      "description": "Two-factor authentication, for better-auth's two-factor plugin: the code step after signing in (authenticator app, emailed code or backup code) and a settings card that sets it up with a QR code.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "@tanstack/react-form@1.33.6",
+        "@tanstack/react-router@1.170.46",
+        "@ui-sdk/react@0.1.0-beta.23",
+        "cn@^0.5.2",
+        "lucide-react@^1.84.0",
+        "uqr@0.1.2"
+      ],
+      "registryDependencies": [
+        "badge",
+        "button",
+        "xmlking/ui/auth",
+        "xmlking/ui/auth-settings",
+        "xmlking/ui/checkbox-field",
+        "xmlking/ui/form",
+        "xmlking/ui/otp-field",
+        "xmlking/ui/password-field",
+        "xmlking/ui/text-field"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/auth/two-factor/two-factor.tsx",
+          "type": "registry:component",
+          "target": "components/auth/two-factor/two-factor.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/two-factor/two-factor-card.tsx",
+          "type": "registry:component",
+          "target": "components/auth/two-factor/two-factor-card.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/two-factor/two-factor-form.tsx",
+          "type": "registry:component",
+          "target": "components/auth/two-factor/two-factor-form.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/two-factor/two-factor-client.ts",
+          "type": "registry:component",
+          "target": "components/auth/two-factor/two-factor-client.ts"
+        },
+        {
+          "path": "packages/ui/src/components/auth/two-factor/qr-code.tsx",
+          "type": "registry:component",
+          "target": "components/auth/two-factor/qr-code.tsx"
+        }
+      ]
+    },
+    {
       "name": "form",
       "type": "registry:component",
       "title": "Form",

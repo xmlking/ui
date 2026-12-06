@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
 import * as React from "react";
 
+import { Button, buttonVariants } from "@/registry/ui-sdk/components/ui/button";
 import {
   Card,
   CardContent,
@@ -10,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/registry/ui-sdk/components/ui/card";
+import { Spinner } from "@/registry/ui-sdk/components/ui/spinner";
 
 /** The frame of every auth view: a titled card with an optional footer for links. */
 export function AuthCard({
@@ -106,5 +108,52 @@ export function AuthPrompt({
     <p>
       {children} <AuthLink href={href}>{link}</AuthLink>
     </p>
+  );
+}
+
+/** A sign-in method that opens its own view, like "Email me a sign-in link". */
+export function AuthMethodLink({
+  href,
+  icon,
+  children,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <RouterLink className={cn(buttonVariants({ variant: "outline" }), "w-full")} href={href}>
+      {icon}
+      {children}
+    </RouterLink>
+  );
+}
+
+/** Sends an email again, once `remaining` counts down to 0. */
+export function ResendButton({
+  remaining,
+  pending,
+  onClick,
+  label,
+  labelIn,
+}: {
+  remaining: number;
+  pending: boolean;
+  onClick: () => void;
+  label: string;
+  /** Shown while counting down, like "Send again in 30s". */
+  labelIn: string;
+}) {
+  return (
+    <Button
+      aria-busy={pending || undefined}
+      disabled={pending || remaining > 0}
+      onClick={onClick}
+      type="button"
+      variant="outline"
+    >
+      {pending && <Spinner data-icon="inline-start" />}
+      {remaining > 0 ? labelIn : label}
+    </Button>
   );
 }

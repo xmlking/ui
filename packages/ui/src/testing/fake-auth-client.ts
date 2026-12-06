@@ -6,6 +6,14 @@ import type {
   Session,
   User,
 } from "@/registry/ui-sdk/lib/auth/auth-client";
+import type { EmailOTPClient } from "@/registry/ui-sdk/components/auth/email-otp/email-otp-client";
+import type { MagicLinkClient } from "@/registry/ui-sdk/components/auth/magic-link/magic-link-client";
+import type {
+  Passkey,
+  PasskeyClient,
+} from "@/registry/ui-sdk/components/auth/passkey/passkey-client";
+import type { TwoFactorClient } from "@/registry/ui-sdk/components/auth/two-factor/two-factor-client";
+import type { UsernameClient } from "@/registry/ui-sdk/components/auth/username/username-client";
 
 /**
  * An in-memory stand-in for a better-auth client, for specs and docs demos: no server, the
@@ -22,11 +30,25 @@ export type FakeUserSeed = {
   providers?: string[];
   /** Other signed-in devices, by user agent. */
   otherSessions?: string[];
+  username?: string;
+  /** Two-factor is on: signing in with a password then needs FAKE_TOTP_CODE or a backup code. */
+  twoFactor?: boolean;
+  /** Registered passkeys, by name. */
+  passkeys?: string[];
 };
+
+/** The code the fake's "authenticator app" always shows. */
+export const FAKE_TOTP_CODE = "424242";
 
 export type SentEmail = {
   to: string;
-  kind: "verification" | "reset-password" | "change-email";
+  kind:
+    | "verification"
+    | "reset-password"
+    | "change-email"
+    | "magic-link"
+    | "sign-in-otp"
+    | "two-factor-otp";
   token: string;
 };
 
@@ -39,7 +61,14 @@ export type FakeAuthOptions = {
   latency?: number;
 };
 
-type StoredUser = { user: User; password: string | undefined; accounts: LinkedAccount[] };
+type FakeUser = User & { username?: string | null; twoFactorEnabled?: boolean };
+type StoredUser = {
+  user: FakeUser;
+  password: string | undefined;
+  accounts: LinkedAccount[];
+  backupCodes: string[];
+  passkeys: Passkey[];
+};
 
 const ok = <T>(data: T): AuthResult<T> => ({ data, error: null });
 const fail = (status: number, code: string, message = code): AuthResult<never> => ({
@@ -57,9 +86,11 @@ export function createFakeAuthClient({
   const sessions: Session[] = [];
   const outbox: SentEmail[] = [];
   let current: Session | undefined;
+  // Signed in with a password, waiting for the second factor.
+  let pendingTwoFactor: StoredUser | undefined;
 
   const now = () => new Date();
-  const id = () => crypto.randomUUID();
+  const id = (): string => crypto.randomUUID();
   const wait = () => new Promise((resolve) => setTimeout(resolve, latency));
 
   function account(userId: string, providerId: string): LinkedAccount {
@@ -80,13 +111,18 @@ export function createFakeAuthClient({
     emailVerified = true,
     image,
     providers = [],
+    username,
+    twoFactor = false,
+    passkeys = [],
   }: FakeUserSeed) {
-    const user: User = {
+    const user: FakeUser = {
       id: id(),
       name,
       email,
       emailVerified,
       image: image ?? null,
+      username: username ?? null,
+      twoFactorEnabled: twoFactor,
       createdAt: now(),
       updatedAt: now(),
     };
@@ -94,8 +130,57 @@ export function createFakeAuthClient({
       ...(password ? [account(user.id, "credential")] : []),
       ...providers.map((provider) => account(user.id, provider)),
     ];
-    users.set(email, { user, password, accounts });
+    users.set(email, {
+      user,
+      password,
+      accounts,
+      backupCodes: twoFactor ? backupCodes() : [],
+      passkeys: passkeys.map((name) => passkey(name)),
+    });
     return user;
+  }
+
+  function passkey(name: string): Passkey {
+    return { id: id(), name, deviceType: "multiDevice", backedUp: true, createdAt: now() };
+  }
+
+  function backupCodes() {
+    return Array.from({ length: 10 }, () => id().slice(0, 10));
+  }
+
+  const sixDigits = () => String(Math.floor(Math.random() * 1_000_000)).padStart(6, "0");
+
+  /** A password sign in: a session, unless two-factor holds it back. */
+  function passwordSignIn(stored: StoredUser): AuthResult<unknown> {
+    if (stored.user.twoFactorEnabled) {
+      pendingTwoFactor = stored;
+      return ok({ twoFactorRedirect: true, twoFactorMethods: ["totp", "otp"] });
+    }
+    current = startSession(stored.user);
+    return ok({ user: stored.user, token: current.token, redirect: false });
+  }
+
+  function verifySecondFactor(valid: (stored: StoredUser) => boolean) {
+    return call(() => {
+      const stored = pendingTwoFactor ?? currentUser();
+      if (!stored) return fail(401, "INVALID_TWO_FACTOR_COOKIE", "Invalid two factor cookie");
+      if (!valid(stored)) return fail(401, "INVALID_CODE", "Invalid code");
+      if (pendingTwoFactor) {
+        pendingTwoFactor = undefined;
+        current = startSession(stored.user);
+      } else {
+        // Signed in already: the first code turns two-factor on.
+        stored.user.twoFactorEnabled = true;
+      }
+      return ok({ token: current!.token, user: stored.user });
+    });
+  }
+
+  function signInOrSignUp(email: string) {
+    const stored = users.get(email) ?? (addUser({ name: "", email }), users.get(email)!);
+    stored.user.emailVerified = true;
+    current = startSession(stored.user);
+    return ok({ token: current.token, user: stored.user });
   }
 
   function startSession(user: User, userAgent = navigator.userAgent) {
@@ -116,8 +201,7 @@ export function createFakeAuthClient({
   const currentUser = () =>
     current && [...users.values()].find(({ user }) => user.id === current!.userId);
 
-  function send(to: string, kind: SentEmail["kind"]) {
-    const token = id();
+  function send(to: string, kind: SentEmail["kind"], token = id()) {
     outbox.push({ to, kind, token });
     return token;
   }
@@ -161,8 +245,36 @@ export function createFakeAuthClient({
             send(email, "verification");
             return fail(403, "EMAIL_NOT_VERIFIED", "Email not verified");
           }
+          return passwordSignIn(stored);
+        }),
+      username: ({ username, password }) =>
+        call(() => {
+          const stored = [...users.values()].find(
+            ({ user }) => user.username?.toLowerCase() === username.toLowerCase(),
+          );
+          if (!stored || stored.password !== password) {
+            return fail(401, "INVALID_USERNAME_OR_PASSWORD", "Invalid username or password");
+          }
+          return passwordSignIn(stored);
+        }),
+      magicLink: ({ email }) =>
+        call(() => {
+          send(email, "magic-link");
+          return ok({ status: true });
+        }),
+      emailOtp: ({ email, otp }) =>
+        call(() => {
+          const sent = outbox.findLast((mail) => mail.to === email && mail.kind === "sign-in-otp");
+          if (!sent || sent.token !== otp) return fail(400, "INVALID_OTP", "Invalid OTP");
+          outbox.splice(outbox.indexOf(sent), 1);
+          return signInOrSignUp(email);
+        }),
+      passkey: () =>
+        call(() => {
+          const stored = [...users.values()].find(({ passkeys }) => passkeys.length > 0);
+          if (!stored) return fail(400, "PASSKEY_NOT_FOUND", "Passkey not found");
           current = startSession(stored.user);
-          return ok({ user: stored.user, token: current.token, redirect: false });
+          return ok({ session: current, user: stored.user });
         }),
       social: ({ provider }) =>
         call(() => {
@@ -181,13 +293,26 @@ export function createFakeAuthClient({
         }),
     },
     signUp: {
-      email: ({ name, email, password }) =>
+      email: ({
+        name,
+        email,
+        password,
+        username,
+      }: {
+        name: string;
+        email: string;
+        password: string;
+        username?: string;
+      }) =>
         call(() => {
+          if (username && isUsernameTaken(username)) {
+            return fail(422, "USERNAME_IS_ALREADY_TAKEN", "Username is already taken");
+          }
           if (users.has(email)) {
             return fail(422, "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL", "User already exists");
           }
           if (password.length < 8) return fail(400, "PASSWORD_TOO_SHORT", "Password too short");
-          const user = addUser({ name, email, password, emailVerified: false });
+          const user = addUser({ name, email, password, username, emailVerified: false });
           if (requireEmailVerification) {
             send(email, "verification");
             return ok({ user, token: null as string | null });
@@ -285,7 +410,90 @@ export function createFakeAuthClient({
         stored.accounts.splice(index, 1);
         return ok({ status: true });
       }),
-  } satisfies AuthClient;
+    isUsernameAvailable: ({ username }) =>
+      call(() => ok({ available: !isUsernameTaken(username) })),
+    emailOtp: {
+      sendVerificationOtp: ({ email }) =>
+        call(() => {
+          send(email, "sign-in-otp", sixDigits());
+          return ok({ success: true });
+        }),
+    },
+    passkey: {
+      addPasskey: ({ name }: { name?: string } = {}) =>
+        signedIn((stored) => {
+          const added = passkey(name ?? "Passkey");
+          stored.passkeys.push(added);
+          return ok(added);
+        }),
+      listUserPasskeys: () =>
+        signedIn(({ passkeys }) => ok(passkeys.map((registered) => ({ ...registered })))),
+      deletePasskey: ({ id: passkeyId }) =>
+        signedIn((stored) => {
+          stored.passkeys = stored.passkeys.filter((registered) => registered.id !== passkeyId);
+          return ok({ status: true });
+        }),
+    },
+    twoFactor: {
+      enable: ({ password }) =>
+        signedIn((stored) => {
+          if (stored.password !== password)
+            return fail(400, "INVALID_PASSWORD", "Invalid password");
+          stored.backupCodes = backupCodes();
+          return ok({
+            method: "totp" as const,
+            totpURI: `otpauth://totp/Fake:${encodeURIComponent(stored.user.email)}?secret=JBSWY3DPEHPK3PXP&issuer=Fake`,
+            backupCodes: [...stored.backupCodes],
+          });
+        }),
+      disable: ({ password }) =>
+        signedIn((stored) => {
+          if (stored.password !== password)
+            return fail(400, "INVALID_PASSWORD", "Invalid password");
+          stored.user.twoFactorEnabled = false;
+          return ok({ status: true });
+        }),
+      verifyTotp: ({ code }) => verifySecondFactor(() => code === FAKE_TOTP_CODE),
+      sendOtp: () =>
+        call(() => {
+          const stored = pendingTwoFactor ?? currentUser();
+          if (!stored) return fail(401, "INVALID_TWO_FACTOR_COOKIE", "Invalid two factor cookie");
+          send(stored.user.email, "two-factor-otp", sixDigits());
+          return ok({ status: true });
+        }),
+      verifyOtp: ({ code }) =>
+        verifySecondFactor(
+          (stored) =>
+            outbox.findLast(
+              (mail) => mail.to === stored.user.email && mail.kind === "two-factor-otp",
+            )?.token === code,
+        ),
+      verifyBackupCode: ({ code }) =>
+        verifySecondFactor((stored) => {
+          const index = stored.backupCodes.indexOf(code);
+          if (index >= 0) stored.backupCodes.splice(index, 1);
+          return index >= 0;
+        }),
+      generateBackupCodes: ({ password }) =>
+        signedIn((stored) => {
+          if (stored.password !== password)
+            return fail(400, "INVALID_PASSWORD", "Invalid password");
+          stored.backupCodes = backupCodes();
+          return ok({ status: true, backupCodes: [...stored.backupCodes] });
+        }),
+    },
+  } satisfies AuthClient &
+    MagicLinkClient &
+    EmailOTPClient &
+    UsernameClient &
+    PasskeyClient &
+    TwoFactorClient;
+
+  function isUsernameTaken(username: string) {
+    return [...users.values()].some(
+      ({ user }) => user.username?.toLowerCase() === username.toLowerCase(),
+    );
+  }
 
   function revokeAllBut(keep: Session) {
     for (const session of sessions.filter((s) => s.userId === keep.userId && s !== keep)) {
@@ -304,6 +512,19 @@ export function createFakeAuthClient({
     /** The latest token mailed to `email`, to follow a reset or verification link. */
     lastToken(email: string, kind?: SentEmail["kind"]) {
       return outbox.findLast((mail) => mail.to === email && (!kind || mail.kind === kind))?.token;
+    },
+    /** A user's unused backup codes. */
+    backupCodes(email: string) {
+      return [...(users.get(email)?.backupCodes ?? [])];
+    },
+    /** Follows a magic link: signs in, signing up first if the address is new. */
+    openMagicLink(token: string) {
+      const sent = outbox.find((mail) => mail.token === token && mail.kind === "magic-link");
+      if (sent) {
+        outbox.splice(outbox.indexOf(sent), 1);
+        signInOrSignUp(sent.to);
+      }
+      return Boolean(sent);
     },
   });
 }
