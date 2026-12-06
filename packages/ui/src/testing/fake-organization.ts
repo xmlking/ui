@@ -142,7 +142,13 @@ export function createFakeOrganization(context: Context, seeds: FakeOrganization
     members.push({ id: id(), organizationId, userId, role, createdAt: now() });
   }
 
-  function invite(organizationId: string, email: string, role: string, inviterId: string) {
+  function invite(
+    organizationId: string,
+    email: string,
+    role: string,
+    inviterId: string,
+    teamId?: string,
+  ) {
     const invitation: OrganizationInvitation = {
       id: id(),
       organizationId,
@@ -151,7 +157,7 @@ export function createFakeOrganization(context: Context, seeds: FakeOrganization
       status: "pending",
       inviterId,
       expiresAt: new Date(Date.now() + 48 * 3600 * 1000),
-      teamId: null,
+      teamId: teamId ?? null,
     };
     invitations.push(invitation);
     context.sendInvitation(email, invitation.id);
@@ -351,10 +357,12 @@ export function createFakeOrganization(context: Context, seeds: FakeOrganization
       email,
       role,
       organizationId,
+      teamId,
     }: {
       email: string;
       role: string;
       organizationId?: string;
+      teamId?: string;
     }) =>
       asMember(organizationId, { invitation: ["create"] }, (me, organization) => {
         const user = context.userByEmail(email);
@@ -372,7 +380,10 @@ export function createFakeOrganization(context: Context, seeds: FakeOrganization
         ) {
           return fail(400, "USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION");
         }
-        return ok({ ...invite(organization.id, email, role, me.user.id) });
+        if (teamId && !teams.some((t) => t.id === teamId && t.organizationId === organization.id)) {
+          return fail(400, "TEAM_NOT_FOUND");
+        }
+        return ok({ ...invite(organization.id, email, role, me.user.id, teamId) });
       }),
     cancelInvitation: ({ invitationId }: { invitationId: string }) => {
       const invitation = invitations.find((i) => i.id === invitationId);
@@ -385,6 +396,15 @@ export function createFakeOrganization(context: Context, seeds: FakeOrganization
       answer(invitationId, (me, invitation) => {
         invitation.status = "accepted";
         addMember(invitation.organizationId, me.user.id, invitation.role);
+        // Like better-auth with teams on: the invitation's team takes them in too.
+        if (invitation.teamId) {
+          teamMembers.push({
+            id: id(),
+            teamId: invitation.teamId,
+            userId: me.user.id,
+            createdAt: now(),
+          });
+        }
         return ok({ invitation: { ...invitation } });
       }),
     rejectInvitation: ({ invitationId }: { invitationId: string }) =>
@@ -400,11 +420,14 @@ export function createFakeOrganization(context: Context, seeds: FakeOrganization
       ),
     listUserInvitations: () =>
       signedIn((me) =>
-        ok(
-          invitations
-            .filter((invitation) => invitation.email === me.user.email)
-            .map((invitation) => received(invitation)),
-        ),
+        // Like better-auth: only a verified email may list the invitations sent to it.
+        me.user.emailVerified
+          ? ok(
+              invitations
+                .filter((invitation) => invitation.email === me.user.email)
+                .map((invitation) => received(invitation)),
+            )
+          : fail(403, "EMAIL_VERIFICATION_REQUIRED_FOR_INVITATION"),
       ),
     checkRolePermission: ({ role, permissions }: { role: string; permissions: Permissions }) =>
       // Like the real client: it knows the built-in roles only.
@@ -430,6 +453,10 @@ export function createFakeOrganization(context: Context, seeds: FakeOrganization
       asMember(organizationId, { team: ["delete"] }, () => {
         const team = teams.find((t) => t.id === teamId);
         if (!team) return fail(400, "TEAM_NOT_FOUND");
+        // Like better-auth without `allowRemovingAllTeams`: an organization keeps one team.
+        if (teams.filter((t) => t.organizationId === team.organizationId).length <= 1) {
+          return fail(400, "UNABLE_TO_REMOVE_LAST_TEAM");
+        }
         teams.splice(teams.indexOf(team), 1);
         return ok({ message: "Team removed successfully." });
       }),
@@ -454,16 +481,17 @@ export function createFakeOrganization(context: Context, seeds: FakeOrganization
         ),
       ),
     listTeamMembers: (input?: { query?: { teamId?: string } }) =>
-      signedIn((me) =>
-        ok(
-          teamMembers
-            .filter((tm) => tm.teamId === (input?.query?.teamId ?? me.session.activeTeamId))
-            .map((tm) => ({ ...tm })),
-        ),
-      ),
+      signedIn((me) => {
+        const teamId = input?.query?.teamId ?? me.session.activeTeamId;
+        // Like better-auth: only the team's own members see who's in it, whatever their role.
+        if (!teamMembers.some((tm) => tm.teamId === teamId && tm.userId === me.user.id)) {
+          return fail(400, "USER_IS_NOT_A_MEMBER_OF_THE_TEAM");
+        }
+        return ok(teamMembers.filter((tm) => tm.teamId === teamId).map((tm) => ({ ...tm })));
+      }),
     addTeamMember: ({ teamId, userId }: { teamId: string; userId: string }) => {
       const team = teams.find((t) => t.id === teamId);
-      return asMember(team?.organizationId ?? "missing", { team: ["update"] }, () => {
+      return asMember(team?.organizationId ?? "missing", { member: ["update"] }, () => {
         const added: TeamMember = { id: id(), teamId, userId, createdAt: now() };
         teamMembers.push(added);
         return ok({ ...added });
@@ -471,7 +499,7 @@ export function createFakeOrganization(context: Context, seeds: FakeOrganization
     },
     removeTeamMember: ({ teamId, userId }: { teamId: string; userId: string }) => {
       const team = teams.find((t) => t.id === teamId);
-      return asMember(team?.organizationId ?? "missing", { team: ["update"] }, () => {
+      return asMember(team?.organizationId ?? "missing", { member: ["delete"] }, () => {
         const index = teamMembers.findIndex((tm) => tm.teamId === teamId && tm.userId === userId);
         if (index >= 0) teamMembers.splice(index, 1);
         return ok({ message: "Team member removed successfully." });
@@ -592,6 +620,14 @@ export function createFakeOrganization(context: Context, seeds: FakeOrganization
         .map((m) => ({ email: context.userById(m.userId)?.email, role: m.role }));
     },
     hasOrganization: (slug: string) => organizations.some((org) => org.slug === slug),
+    /** A team's members' emails. */
+    teamMembersOf: (slug: string, team: string) => {
+      const organization = organizations.find((org) => org.slug === slug);
+      const found = teams.find((t) => t.organizationId === organization?.id && t.name === team);
+      return teamMembers
+        .filter((tm) => tm.teamId === found?.id)
+        .map((tm) => context.userById(tm.userId)?.email);
+    },
     teamsOf: (slug: string) =>
       teams.filter((t) => t.organizationId === organizations.find((org) => org.slug === slug)?.id),
     /** Activates `slug` for whoever signs in next, like `signedInAs`. */

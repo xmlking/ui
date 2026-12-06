@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { createColumnHelper, tableFeatures, useTable } from "@tanstack/react-table";
 import { toast } from "@ui-sdk/react/toast";
-import { ChevronLeftIcon, ChevronRightIcon, UploadIcon } from "lucide-react";
+import { UploadIcon } from "lucide-react";
 import * as React from "react";
 
 import { Badge } from "@/registry/ui-sdk/components/ui/badge";
@@ -30,6 +30,7 @@ import {
 import { FileInputTrigger } from "@ui-sdk/react/file-input";
 
 import { RouterLink } from "@/registry/ui-sdk/components/auth/auth-card";
+import { ConfirmDialog, FormDialog } from "@/registry/ui-sdk/components/auth/auth-dialog";
 import {
   fieldErrors,
   useAuthForm,
@@ -40,6 +41,8 @@ import type {
   FullOrganization,
   OrganizationClient,
   OrganizationMember,
+  OrganizationTeamsClient,
+  Team,
 } from "@/registry/ui-sdk/components/auth/organization/organization-client";
 import {
   organizationKeys,
@@ -50,6 +53,7 @@ import {
 } from "@/registry/ui-sdk/components/auth/organization/organization-queries";
 import {
   OrganizationLogo,
+  PageNav,
   useOrganizationText,
   useRoleName,
 } from "@/registry/ui-sdk/components/auth/organization/organization-shared";
@@ -62,7 +66,7 @@ import { SettingsCard } from "@/registry/ui-sdk/components/auth/settings/setting
 import { UserAvatar } from "@/registry/ui-sdk/components/auth/user-avatar";
 import { FileUpload, FileUploadDropzone } from "@/registry/ui-sdk/components/sumo/file-upload";
 import { useAuth } from "@/registry/ui-sdk/lib/auth/auth-provider";
-import { errorMessage, unwrap } from "@/registry/ui-sdk/lib/auth/errors";
+import { unwrap } from "@/registry/ui-sdk/lib/auth/errors";
 import { format } from "@/registry/ui-sdk/lib/auth/localization";
 import { useAuthPaths } from "@/registry/ui-sdk/lib/auth/paths";
 import { useAuthMutation, useSession } from "@/registry/ui-sdk/lib/auth/queries";
@@ -247,7 +251,8 @@ function RoleSelect({
       <SelectTrigger aria-label={format(text.changeRole, { name: member.user.name })} size="sm">
         <SelectValue />
       </SelectTrigger>
-      <SelectContent>
+      {/* Inside a dialog its first frame is misplaced, then corrected: hide that frame, and don't transition the correction. */}
+      <SelectContent className="transition-none data-starting-style:opacity-0">
         {options.map((role) => (
           <SelectItem key={role} value={role}>
             {roleName(role)}
@@ -260,26 +265,27 @@ function RoleSelect({
 
 function RemoveMember({ client, member }: { client: OrganizationClient; member: MemberRow }) {
   const text = useOrganizationText();
+  const name = member.user.name;
   const remove = useAuthMutation(
     () =>
       client.organization.removeMember({
         memberIdOrEmail: member.id,
         organizationId: member.organizationId,
       }),
-    { successMessage: format(text.removed, { name: member.user.name }) },
+    { toastErrors: false, successMessage: format(text.removed, { name }) },
   );
   return (
-    <Button
-      aria-busy={remove.isPending || undefined}
-      aria-label={format(text.removeMember, { name: member.user.name })}
-      disabled={remove.isPending}
-      onClick={() => remove.mutate()}
-      size="sm"
-      variant="ghost"
-    >
-      {remove.isPending && <Spinner data-icon="inline-start" />}
-      {text.remove}
-    </Button>
+    <ConfirmDialog
+      confirm={text.remove}
+      description={text.removeDescription}
+      onConfirm={() => remove.mutateAsync()}
+      title={format(text.removeTitle, { name })}
+      trigger={
+        <Button aria-label={format(text.removeMember, { name })} size="sm" variant="ghost">
+          {text.remove}
+        </Button>
+      }
+    />
   );
 }
 
@@ -368,9 +374,13 @@ const NO_MEMBERS: MemberRow[] = [];
  * The members, a page at a time, in a TanStack Table: their role, changeable by those allowed
  * to, and removal one at a time or by selection.
  */
-export function MembersCard({ client, organization, roles }: Props & { roles: string[] }) {
+export function MembersCard({
+  client,
+  organization,
+  roles,
+  teams,
+}: Props & { roles: string[]; teams?: Team[] }) {
   const text = useOrganizationText();
-  const { localization } = useAuth();
   const userId = useSession().data?.user.id;
   const can = useCan(client);
   const iAmOwner = isOwner(useActiveMember(client)?.role);
@@ -417,7 +427,6 @@ export function MembersCard({ client, organization, roles }: Props & { roles: st
         setSelected(new Set());
         toast.success(format(text.removedCount, { count: Number(count) }));
       },
-      onError: (error) => toast.error(errorMessage(error, localization)),
     },
   );
 
@@ -439,17 +448,29 @@ export function MembersCard({ client, organization, roles }: Props & { roles: st
   return (
     <SettingsCard
       action={
-        selected.size > 0 && (
-          <Button
-            aria-busy={removeSelected.isPending || undefined}
-            disabled={removeSelected.isPending}
-            onClick={() => removeSelected.mutate([...selected])}
-            variant="destructive"
-          >
-            {removeSelected.isPending && <Spinner data-icon="inline-start" />}
-            {format(text.removeSelected, { count: selected.size })}
-          </Button>
-        )
+        <>
+          {selected.size > 0 && (
+            <ConfirmDialog
+              confirm={text.remove}
+              description={text.removeDescription}
+              onConfirm={() => removeSelected.mutateAsync([...selected])}
+              title={format(text.removeSelectedTitle, { count: selected.size })}
+              trigger={
+                <Button variant="destructive">
+                  {format(text.removeSelected, { count: selected.size })}
+                </Button>
+              }
+            />
+          )}
+          {can({ invitation: ["create"] }) && (
+            <InviteMemberDialog
+              client={client}
+              organization={organization}
+              roles={roles}
+              teams={teams}
+            />
+          )}
+        </>
       }
       description={text.membersDescription}
       title={text.membersTitle}
@@ -501,40 +522,15 @@ export function MembersCard({ client, organization, roles }: Props & { roles: st
               ))}
             </TableBody>
           </Table>
-          {pages > 1 && (
-            <nav
-              aria-label={text.membersTitle}
-              className="flex items-center justify-end gap-2 pt-3"
-            >
-              <span className="text-sm text-muted-foreground">
-                {format(text.page, { page: page + 1, pages })}
-              </span>
-              <Button
-                aria-label={text.previous}
-                disabled={page === 0}
-                onClick={() => {
-                  setSelected(new Set());
-                  setPage(page - 1);
-                }}
-                size="icon-sm"
-                variant="outline"
-              >
-                <ChevronLeftIcon aria-hidden="true" />
-              </Button>
-              <Button
-                aria-label={text.next}
-                disabled={page + 1 >= pages}
-                onClick={() => {
-                  setSelected(new Set());
-                  setPage(page + 1);
-                }}
-                size="icon-sm"
-                variant="outline"
-              >
-                <ChevronRightIcon aria-hidden="true" />
-              </Button>
-            </nav>
-          )}
+          <PageNav
+            label={text.membersTitle}
+            onPage={(next) => {
+              setSelected(new Set());
+              setPage(next);
+            }}
+            page={page}
+            pages={pages}
+          />
         </MemberTable>
       )}
     </SettingsCard>
@@ -542,8 +538,14 @@ export function MembersCard({ client, organization, roles }: Props & { roles: st
 }
 
 /** Invites someone by email with a role; better-auth emails them a link to accept. */
-export function InviteMemberCard({ client, organization, roles }: Props & { roles: string[] }) {
+export function InviteMemberDialog({
+  client,
+  organization,
+  roles,
+  teams,
+}: Props & { roles: string[]; teams?: Team[] }) {
   const text = useOrganizationText();
+  const [open, setOpen] = React.useState(false);
   const roleName = useRoleName();
   const check = useAuthValidators();
   const submitError = useSubmitError({
@@ -552,17 +554,20 @@ export function InviteMemberCard({ client, organization, roles }: Props & { role
     INVALID_EMAIL: "inviteEmail",
   });
   const invite = useAuthMutation(
-    (_client, value: { inviteEmail: string; role: string }) =>
+    (_client, value: { inviteEmail: string; role: string; team: string }) =>
       client.organization.inviteMember({
         email: value.inviteEmail,
         // Custom roles, from dynamic access control, are names too.
         role: value.role as "member",
         organizationId: organization.id,
+        teamId: value.team === NO_TEAM ? undefined : value.team,
       }),
     {
       toastErrors: false,
-      onSuccess: (_data, value) =>
-        toast.success(format(text.invited, { email: value.inviteEmail })),
+      onSuccess: (_data, value) => {
+        setOpen(false);
+        toast.success(format(text.invited, { email: value.inviteEmail }));
+      },
     },
   );
   const invitable = roles.filter((role) => role !== "owner");
@@ -570,6 +575,7 @@ export function InviteMemberCard({ client, organization, roles }: Props & { role
     defaultValues: {
       inviteEmail: "",
       role: invitable.includes("member") ? "member" : invitable[0],
+      team: NO_TEAM,
     },
     validators: {
       onSubmit: ({ value }) => fieldErrors({ inviteEmail: check.email(value.inviteEmail) }),
@@ -578,6 +584,7 @@ export function InviteMemberCard({ client, organization, roles }: Props & { role
           await invite.mutateAsync({
             inviteEmail: value.inviteEmail.trim(),
             role: value.role ?? "member",
+            team: value.team ?? NO_TEAM,
           });
         } catch (error) {
           return submitError(error);
@@ -585,17 +592,24 @@ export function InviteMemberCard({ client, organization, roles }: Props & { role
         return undefined;
       },
     },
-    onSubmit: ({ formApi, value }) => formApi.reset({ inviteEmail: "", role: value.role }),
+    onSubmit: ({ formApi, value }) =>
+      formApi.reset({ inviteEmail: "", role: value.role, team: value.team }),
   });
   return (
     <form.AppForm>
-      <SettingsCard
-        action={<form.SubmitButton>{text.inviteSubmit}</form.SubmitButton>}
+      <FormDialog
         description={text.inviteDescription}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) form.reset();
+        }}
+        open={open}
+        submit={<form.SubmitButton>{text.inviteSubmit}</form.SubmitButton>}
         title={text.inviteTitle}
+        trigger={<Button>{text.invite}</Button>}
       >
         <form.FormWrapper>
-          <div className="grid gap-4 sm:grid-cols-[1fr_12rem]">
+          <div className="grid gap-4">
             <form.AppField name="inviteEmail">
               {(field) => (
                 <field.TextField autoComplete="off" label={text.inviteEmail} type="email" />
@@ -609,18 +623,34 @@ export function InviteMemberCard({ client, organization, roles }: Props & { role
                 />
               )}
             </form.AppField>
+            {teams && teams.length > 0 && (
+              <form.AppField name="team">
+                {(field) => (
+                  <field.SelectField
+                    label={text.inviteTeam}
+                    options={[
+                      { value: NO_TEAM, label: text.noTeam },
+                      ...teams.map((team) => ({ value: team.id, label: team.name })),
+                    ]}
+                  />
+                )}
+              </form.AppField>
+            )}
           </div>
           <form.FormError />
         </form.FormWrapper>
-      </SettingsCard>
+      </FormDialog>
     </form.AppForm>
   );
 }
 
+// A select needs a value for "none"; better-auth takes no `teamId` for it.
+const NO_TEAM = "none";
+
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
 /** The invitations not answered yet, each with the role it offers, to cancel. */
-export function InvitationsCard({ client, organization }: Props) {
+export function InvitationsCard({ client, organization, teams }: Props & { teams?: Team[] }) {
   const text = useOrganizationText();
   const roleName = useRoleName();
   const can = useCan(client);
@@ -641,7 +671,12 @@ export function InvitationsCard({ client, organization }: Props) {
               })}
               id={invitation.id}
               key={invitation.id}
-              role={roleName(invitation.role)}
+              role={[
+                roleName(invitation.role),
+                teams?.find((team) => team.id === invitation.teamId)?.name,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             />
           ))}
         </ul>
@@ -700,85 +735,58 @@ export function OrganizationDangerCard({ client, organization }: Props) {
   const paths = useAuthPaths();
   const navigate = useNavigate();
   const can = useCan(client);
-  const [confirm, setConfirm] = React.useState<"leave" | "delete">();
   const [typed, setTyped] = React.useState("");
   const done = () => navigate({ href: paths.settingsTab(ORGANIZATIONS_TAB) });
+  const name = organization.name;
   const leave = useAuthMutation(
     () => client.organization.leave({ organizationId: organization.id }),
-    { successMessage: format(text.left, { name: organization.name }), onSuccess: done },
+    { toastErrors: false, successMessage: format(text.left, { name }), onSuccess: done },
   );
   const remove = useAuthMutation(
     () => client.organization.delete({ organizationId: organization.id }),
-    { successMessage: format(text.deleted, { name: organization.name }), onSuccess: done },
+    { toastErrors: false, successMessage: format(text.deleted, { name }), onSuccess: done },
   );
-  const canDelete = can({ organization: ["delete"] });
   return (
     <SettingsCard
       action={
-        !confirm && (
-          <>
-            <Button onClick={() => setConfirm("leave")} variant="outline">
-              {text.leave}
-            </Button>
-            {canDelete && (
-              <Button onClick={() => setConfirm("delete")} variant="destructive">
-                {text.delete}
-              </Button>
-            )}
-          </>
-        )
+        <>
+          <ConfirmDialog
+            confirm={text.leave}
+            description={format(text.leaveConfirm, { name })}
+            onConfirm={() => leave.mutateAsync()}
+            title={format(text.leaveTitle, { name })}
+            trigger={<Button variant="outline">{text.leave}</Button>}
+          />
+          {can({ organization: ["delete"] }) && (
+            <ConfirmDialog
+              confirm={text.delete}
+              description={format(text.deleteConfirm, { name })}
+              onConfirm={() => remove.mutateAsync()}
+              ready={typed === organization.slug}
+              title={format(text.deleteTitle, { name })}
+              trigger={
+                <Button onClick={() => setTyped("")} variant="destructive">
+                  {text.delete}
+                </Button>
+              }
+            >
+              <label className="grid gap-1.5 text-sm">
+                {format(text.deleteConfirmLabel, { slug: organization.slug })}
+                <Input
+                  autoComplete="off"
+                  onChange={(event) => setTyped(event.target.value)}
+                  spellCheck={false}
+                  value={typed}
+                />
+              </label>
+            </ConfirmDialog>
+          )}
+        </>
       }
       className="border-destructive/40"
       description={text.dangerDescription}
       title={text.dangerTitle}
-    >
-      {confirm === "leave" ? (
-        <div className="flex flex-col gap-3">
-          <p className="text-sm">{format(text.leaveConfirm, { name: organization.name })}</p>
-          <div className="flex justify-end gap-2">
-            <Button onClick={() => setConfirm(undefined)} variant="ghost">
-              {text.keep}
-            </Button>
-            <Button disabled={leave.isPending} onClick={() => leave.mutate()} variant="destructive">
-              {leave.isPending && <Spinner data-icon="inline-start" />}
-              {text.leave}
-            </Button>
-          </div>
-        </div>
-      ) : confirm === "delete" ? (
-        <div className="flex flex-col gap-3">
-          <p className="text-sm">{format(text.deleteConfirm, { name: organization.name })}</p>
-          <label className="grid gap-1.5 text-sm">
-            {format(text.deleteConfirmLabel, { slug: organization.slug })}
-            <Input
-              autoComplete="off"
-              onChange={(event) => setTyped(event.target.value)}
-              spellCheck={false}
-              value={typed}
-            />
-          </label>
-          <div className="flex justify-end gap-2">
-            <Button
-              onClick={() => {
-                setConfirm(undefined);
-                setTyped("");
-              }}
-              variant="ghost"
-            >
-              {text.keep}
-            </Button>
-            <Button
-              disabled={typed !== organization.slug || remove.isPending}
-              onClick={() => remove.mutate()}
-              variant="destructive"
-            >
-              {remove.isPending && <Spinner data-icon="inline-start" />}
-              {text.delete}
-            </Button>
-          </div>
-        </div>
-      ) : undefined}
-    </SettingsCard>
+    />
   );
 }
 
@@ -805,15 +813,23 @@ export function NoActiveOrganization() {
 export function OrganizationSettings({
   client,
   roles,
+  teamsClient,
   extra,
 }: {
   client: OrganizationClient;
   roles: string[];
+  /** With teams on: invitations can put the invitee in a team. */
+  teamsClient?: OrganizationTeamsClient;
   extra?: (organization: FullOrganization) => React.ReactNode;
 }) {
   const activeId = useActiveOrganizationId();
   const organization = useActiveOrganization(client);
-  const can = useCan(client);
+  const teams = useQuery({
+    queryKey: organizationKeys.teams(activeId),
+    queryFn: () =>
+      unwrap(teamsClient!.organization.listTeams({ query: { organizationId: activeId! } })),
+    enabled: Boolean(teamsClient && activeId),
+  }).data;
   if (!activeId) return <NoActiveOrganization />;
   if (organization.isPending) return <Skeleton className="h-64" />;
   if (!organization.data) return <NoActiveOrganization />;
@@ -821,9 +837,8 @@ export function OrganizationSettings({
   return (
     <>
       <OrganizationProfileCard key={`${organization.data.id}:profile`} {...props} />
-      <MembersCard key={`${organization.data.id}:members`} {...props} roles={roles} />
-      {can({ invitation: ["create"] }) && <InviteMemberCard {...props} roles={roles} />}
-      <InvitationsCard {...props} />
+      <MembersCard key={`${organization.data.id}:members`} {...props} roles={roles} teams={teams} />
+      <InvitationsCard {...props} teams={teams} />
       {extra?.(organization.data)}
       <OrganizationDangerCard {...props} />
     </>

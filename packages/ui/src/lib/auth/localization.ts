@@ -265,6 +265,8 @@ export const defaultLocalization = {
     INVITATION_LIMIT_REACHED: "No more invitations can be sent right now.",
     TEAM_ALREADY_EXISTS: "A team with that name already exists.",
     TEAM_NOT_FOUND: "That team no longer exists.",
+    UNABLE_TO_REMOVE_LAST_TEAM: "An organization keeps at least one team.",
+    TEAM_MEMBER_LIMIT_REACHED: "This team is full.",
     ROLE_NAME_IS_ALREADY_TAKEN: "A role with that name already exists.",
     ROLE_IS_ASSIGNED_TO_MEMBERS: "Give its members another role before deleting it.",
     CANNOT_DELETE_A_PRE_DEFINED_ROLE: "Built-in roles can't be deleted.",

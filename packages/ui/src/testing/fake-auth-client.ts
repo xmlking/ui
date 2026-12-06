@@ -803,6 +803,7 @@ export function createFakeAuthClient({
     membersOf: organization.membersOf,
     hasOrganization: organization.hasOrganization,
     teamsOf: organization.teamsOf,
+    teamMembersOf: organization.teamMembersOf,
     /** Whether an account with this email exists, like after deleting it. */
     hasUser(email: string) {
       return users.has(email);

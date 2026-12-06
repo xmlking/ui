@@ -35,9 +35,12 @@ export const authPlugins = [organizationPlugin(authClient)];
 
 ## Behavior
 
-- **User menu**: an Organization submenu to switch between the personal account and each organization, open the active one's settings, or create one.
-- **Organizations tab** (`/settings/organizations`): create an organization, with a slug that follows the name until it's edited and is checked as it's typed; the user's organizations, to switch to; and the invitations they've received, to accept or decline.
-- **Organization tab** (`/settings/organization`): the active organization's logo, name and slug; its members in a [TanStack Table](https://tanstack.com/table), ten to a page, with their roles, removal one at a time or by selection; inviting by email with a role; pending invitations to cancel; leaving, and deleting by typing the slug.
+- **User menu**: an Organization submenu to switch between the personal account and each organization, open the active one's settings, or create one. Pending invitations show as a count on the avatar, and as a "2 invitations" item, right under Settings, that opens them.
+- **Organizations tab** (`/settings/organizations`): create an organization in a dialog, with a slug that follows the name until it's edited and is checked as it's typed (`?create` opens it, which the user menu links to); the user's organizations, to switch to; and the invitations they've received, to accept or decline. better-auth lists those only for a verified email, so an unverified user is offered a verification email instead.
+- **Organization tab** (`/settings/organization`): the active organization's logo, name and slug; its members in a [TanStack Table](https://tanstack.com/table), ten to a page, with their roles, removal one at a time or by selection; inviting by email with a role, in a dialog; pending invitations to cancel; leaving, and deleting by typing the slug.
+
+New teams, roles and invitations open in a dialog; removing a member, leaving, deleting and every other step that can't be undone asks first, in an alert dialog that stays open, with the server's answer, if it fails.
+
 - **Accept invitation** (`/auth/accept-invitation?id=…`): who's inviting, to what and as which role. A signed-out visitor signs in first and comes back.
 
 Actions show only to roles that may take them, checked in the browser with the client's `checkRolePermission`; the server still decides. Logos are stored like [avatars](/docs/auth/settings#cards), through `avatar.upload`.
@@ -48,7 +51,7 @@ Actions show only to roles that may take them, checked in the browser with the c
 organizationPlugin(authClient, { teams: true, roles: true });
 ```
 
-`teams` adds a Teams card, to create teams and choose their members, and a Team submenu in the user menu. `roles` adds a Roles card, to create roles from permissions with better-auth's dynamic access control; the new roles join the role pickers. Each needs the matching option on the server and in `organizationClient()`, which the types check:
+`teams` adds a Teams card, ten teams to a page. Expand a team to see its members, a page at a time, and remove them; its row has Add member and Rename, each in a dialog, and Delete, which asks first and won't delete the active team or the last one better-auth keeps. better-auth shows a team's members only to its own members, whatever their role, so a team you're not in offers Join instead of Add member, to those whose role may change teams; once in, its members show and can be managed. It also adds a Team submenu in the user menu: switch team, manage teams, and create one (`?new-team` on the Organization tab opens that dialog). Invitations can name a team, which the invitee joins when they accept. Pass the server's team rules to follow them: `teams: { maximumMembersPerTeam: 10, allowRemovingAllTeams: true }`.
 
 ```ts
 organizationClient({ teams: { enabled: true }, dynamicAccessControl: { enabled: true } });

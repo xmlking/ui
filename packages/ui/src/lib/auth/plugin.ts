@@ -50,6 +50,16 @@ export type AuthPlugin = {
    * an element that reads the plugin's text, so it follows `localization`.
    */
   settingsTabs?: { id: string; label: React.ReactNode }[];
+  /**
+   * Counts on the UserButton's avatar, like pending invitations, each a component that renders
+   * an `<AvatarCount>` or nothing. They're part of the button's name for screen readers.
+   */
+  userButtonBadges?: React.ComponentType[];
+  /**
+   * Menu items that need the user's attention, like pending invitations: right after Settings,
+   * before every plugin's `userMenuItems`, whatever order the plugins are in.
+   */
+  userMenuNotices?: React.ComponentType[];
   /** Items for the UserButton menu, after Settings, like an account switcher. */
   userMenuItems?: React.ComponentType[];
   /**

@@ -30,6 +30,17 @@ export function useOrganizations(client: OrganizationClient) {
   return useQuery(organizationsQueryOptions(client));
 }
 
+/** Invitations the signed-in user has received and not answered yet. */
+export function useReceivedInvitations(client: OrganizationClient) {
+  return useQuery({
+    queryKey: organizationKeys.userInvitations(),
+    queryFn: async () =>
+      (await unwrap(client.organization.listUserInvitations())).filter(
+        (invitation) => invitation.status === "pending",
+      ),
+  });
+}
+
 /** The session's active organization, by id; `null` without one. */
 export function useActiveOrganizationId() {
   const session = useSession().data?.session as

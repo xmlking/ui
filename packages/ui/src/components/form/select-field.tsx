@@ -64,7 +64,8 @@ export function SelectField({
         >
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
-        <SelectContent>
+        {/* Inside a dialog its first frame is misplaced, then corrected: hide that frame, and don't transition the correction. */}
+        <SelectContent className="transition-none data-starting-style:opacity-0">
           {options.map((option) => (
             <SelectItem disabled={option.disabled} key={option.value} value={option.value}>
               {option.label}

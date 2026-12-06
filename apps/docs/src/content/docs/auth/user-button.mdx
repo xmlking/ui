@@ -30,3 +30,5 @@ Signed in, it shows the user's avatar, name and email, and the menu has Settings
 Sign out drops every cached auth query, so nothing of the old user lingers, and goes to sign in. For a "Sign out" link, point it at `/auth/sign-out`, or call `useSignOut()` from `components/auth/sign-out`.
 
 `UserAvatar` is the avatar on its own: the user's picture, else their initials.
+
+Plugins can put a count on the avatar through `userButtonBadges`, like the [organization](/docs/auth/organization) plugin's pending invitations: render `<AvatarCount count={n} label="2 invitations" />`, which shows nothing at zero and adds its label to the button's name for screen readers. Menu items that need attention, like "2 invitations", go in `userMenuNotices`, which come right after Settings, before every plugin's `userMenuItems`.

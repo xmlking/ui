@@ -40,6 +40,20 @@ function UserSummary({ user }: { user: User }) {
 }
 
 /**
+ * A count on the UserButton's avatar, for a plugin's `userButtonBadges`. `label` says what it
+ * counts, like "2 invitations", for screen readers; it renders nothing at zero.
+ */
+export function AvatarCount({ count, label }: { count: number; label: string }) {
+  if (count <= 0) return null;
+  return (
+    <span className="absolute -end-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-none font-semibold text-white tabular-nums ring-2 ring-background">
+      <span aria-hidden="true">{count > 99 ? "99+" : count}</span>
+      <span className="sr-only">, {label}</span>
+    </span>
+  );
+}
+
+/**
  * The account menu: the signed-in user with Settings and Sign out, or Sign in and Sign up,
  * plus a Theme submenu with `<AuthProvider theme>`.
  * `children` are extra menu items, like `<DropdownMenuItem>`s, placed after Settings and the
@@ -63,6 +77,14 @@ export function UserButton({
   const session = useSession();
   const signOut = useSignOut();
   const user = session.data?.user;
+  const badges = plugins.flatMap((plugin) =>
+    (plugin.userButtonBadges ?? []).map((Badge, index) => <Badge key={`${plugin.id}:${index}`} />),
+  );
+  const notices = plugins.flatMap((plugin) =>
+    (plugin.userMenuNotices ?? []).map((Notice, index) => (
+      <Notice key={`${plugin.id}:notice:${index}`} />
+    )),
+  );
   const pluginItems = plugins.flatMap((plugin) =>
     (plugin.userMenuItems ?? []).map((Item, index) => <Item key={`${plugin.id}:${index}`} />),
   );
@@ -70,15 +92,6 @@ export function UserButton({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={
-          size === "icon"
-            ? user
-              ? isGuest(user)
-                ? text.guest
-                : user.name
-              : text.account
-            : undefined
-        }
         className={cn(
           size === "icon"
             ? "rounded-full outline-offset-2"
@@ -86,7 +99,19 @@ export function UserButton({
           className,
         )}
       >
-        <UserAvatar />
+        {/* Text, not aria-label, names the icon button, so a plugin's count joins its name. */}
+        {size === "icon" && (
+          <span className="sr-only">
+            {user ? (isGuest(user) ? text.guest : user.name) : text.account}
+          </span>
+        )}
+        <span className="relative inline-flex shrink-0">
+          {/* The name is in the text; initials read aloud would only repeat it. */}
+          <span aria-hidden="true" className="inline-flex">
+            <UserAvatar />
+          </span>
+          {user && badges}
+        </span>
         {size === "default" && (
           <>
             {user ? (
@@ -126,6 +151,7 @@ export function UserButton({
                 {text.settings}
               </DropdownMenuItem>
             )}
+            {notices}
             {pluginItems}
             <ThemeMenu />
             {children}

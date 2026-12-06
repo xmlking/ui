@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "@ui-sdk/react/toast";
-import { Building2Icon, PlusIcon, SettingsIcon, UserIcon } from "lucide-react";
+import { Building2Icon, MailIcon, PlusIcon, SettingsIcon, UserIcon } from "lucide-react";
 import type * as React from "react";
 
 import { Button, buttonVariants } from "@/registry/ui-sdk/components/ui/button";
@@ -28,6 +28,7 @@ import {
   organizationKeys,
   useActiveOrganizationId,
   useOrganizations,
+  useReceivedInvitations,
 } from "@/registry/ui-sdk/components/auth/organization/organization-queries";
 import {
   RolesCard,
@@ -40,16 +41,17 @@ import {
 } from "@/registry/ui-sdk/components/auth/organization/organization-shared";
 import { OrganizationSettings } from "@/registry/ui-sdk/components/auth/organization/organization-tab";
 import {
+  type TeamOptions,
   TeamsCard,
   TeamSwitcher,
 } from "@/registry/ui-sdk/components/auth/organization/organization-teams";
 import {
-  CreateOrganizationCard,
   ORGANIZATION_TAB,
   ORGANIZATIONS_TAB,
   OrganizationsCard,
   ReceivedInvitationsCard,
 } from "@/registry/ui-sdk/components/auth/organization/organizations-tab";
+import { AvatarCount } from "@/registry/ui-sdk/components/auth/user-button";
 import { unwrap } from "@/registry/ui-sdk/lib/auth/errors";
 import { format } from "@/registry/ui-sdk/lib/auth/localization";
 import { useAuthPaths, useSearchParam } from "@/registry/ui-sdk/lib/auth/paths";
@@ -57,6 +59,32 @@ import { defineAuthPlugin } from "@/registry/ui-sdk/lib/auth/plugin";
 import { useAuthMutation, useSession } from "@/registry/ui-sdk/lib/auth/queries";
 
 const ACCEPT_VIEW = "accept-invitation";
+
+/** The number of pending invitations, on the UserButton's avatar. */
+function InvitationsCount({ client }: { client: OrganizationClient }) {
+  const text = useOrganizationText();
+  const count = useReceivedInvitations(client).data?.length ?? 0;
+  return (
+    <AvatarCount
+      count={count}
+      label={count === 1 ? text.invitationsOne : format(text.invitationsMany, { count })}
+    />
+  );
+}
+
+/** "2 invitations" in the UserButton menu, to the Organizations tab; nothing without any. */
+function InvitationsMenuItem({ client }: { client: OrganizationClient }) {
+  const text = useOrganizationText();
+  const paths = useAuthPaths();
+  const count = useReceivedInvitations(client).data?.length ?? 0;
+  if (count === 0) return null;
+  return (
+    <DropdownMenuItem render={<RouterLink href={paths.settingsTab(ORGANIZATIONS_TAB)} />}>
+      <MailIcon aria-hidden="true" />
+      {count === 1 ? text.invitationsOne : format(text.invitationsMany, { count })}
+    </DropdownMenuItem>
+  );
+}
 
 /** The Organization submenu of the UserButton: switch, or go to its settings or create one. */
 function OrganizationSwitcher({ client }: { client: OrganizationClient }) {
@@ -114,7 +142,9 @@ function OrganizationSwitcher({ client }: { client: OrganizationClient }) {
             {text.settings}
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem render={<RouterLink href={paths.settingsTab(ORGANIZATIONS_TAB)} />}>
+        <DropdownMenuItem
+          render={<RouterLink href={`${paths.settingsTab(ORGANIZATIONS_TAB)}?create`} />}
+        >
           <PlusIcon aria-hidden="true" />
           {text.create}
         </DropdownMenuItem>
@@ -222,8 +252,11 @@ function TabLabel({ name }: { name: "organizationsTab" | "organizationTab" }) {
 }
 
 export type OrganizationOptions = {
-  /** Teams, for the server's `teams: { enabled: true }`: a Teams card and a Team switcher. */
-  teams?: boolean;
+  /**
+   * Teams, for the server's `teams: { enabled: true }`: a Teams card and a Team switcher. Pass
+   * the server's `maximumMembersPerTeam` and `allowRemovingAllTeams` too, to follow them.
+   */
+  teams?: boolean | TeamOptions;
   /** Custom roles, for the server's `dynamicAccessControl: { enabled: true }`: a Roles card. */
   roles?: boolean;
   /** Your access control's statements, when they aren't better-auth's defaults. */
@@ -231,7 +264,7 @@ export type OrganizationOptions = {
 };
 
 type ClientFor<O extends OrganizationOptions> = OrganizationClient &
-  (O["teams"] extends true ? OrganizationTeamsClient : unknown) &
+  (O["teams"] extends true | TeamOptions ? OrganizationTeamsClient : unknown) &
   (O["roles"] extends true ? OrganizationRolesClient : unknown);
 
 /**
@@ -254,9 +287,16 @@ export function organizationPlugin<const O extends OrganizationOptions = object>
     return (
       <OrganizationSettings
         client={client}
+        teamsClient={teams}
         extra={(organization): React.ReactNode => (
           <>
-            {teams && <TeamsCard client={teams} organization={organization} />}
+            {teams && (
+              <TeamsCard
+                client={teams}
+                options={typeof options.teams === "object" ? options.teams : {}}
+                organization={organization}
+              />
+            )}
             {roles && (
               <RolesCard
                 client={roles}
@@ -281,8 +321,9 @@ export function organizationPlugin<const O extends OrganizationOptions = object>
       { tab: ORGANIZATION_TAB, component: OrganizationTab },
       { tab: ORGANIZATIONS_TAB, component: () => <ReceivedInvitationsCard client={client} /> },
       { tab: ORGANIZATIONS_TAB, component: () => <OrganizationsCard client={client} /> },
-      { tab: ORGANIZATIONS_TAB, component: () => <CreateOrganizationCard client={client} /> },
     ],
+    userButtonBadges: [() => <InvitationsCount client={client} />],
+    userMenuNotices: [() => <InvitationsMenuItem client={client} />],
     userMenuItems: [
       () => <OrganizationSwitcher client={client} />,
       ...(teams ? [() => <TeamSwitcher client={teams} />] : []),

@@ -10,6 +10,7 @@ export default defineSuite({
     files: [
       "additional-field.tsx",
       "auth-card.tsx",
+      "auth-dialog.tsx",
       "auth-form.tsx",
       "auth-redirect.tsx",
       "auth-result.tsx",

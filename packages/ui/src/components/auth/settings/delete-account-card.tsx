@@ -6,6 +6,17 @@ import * as React from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/registry/ui-sdk/components/ui/alert";
 import { Button } from "@/registry/ui-sdk/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/registry/ui-sdk/components/ui/alert-dialog";
 import { Skeleton } from "@/registry/ui-sdk/components/ui/skeleton";
 
 import {
@@ -26,7 +37,7 @@ import { authKeys, useAccounts, useAuthMutation } from "@/registry/ui-sdk/lib/au
 // better-auth's answer when `sendDeleteAccountVerification` emailed a link instead.
 const VERIFICATION_SENT = "Verification email sent";
 
-function ConfirmDelete({ onCancel, onSent }: { onCancel: () => void; onSent: () => void }) {
+function ConfirmDelete({ onSent }: { onSent: () => void }) {
   const { common, deleteCard: text } = useLocalization();
   const paths = useAuthPaths();
   const navigate = useNavigate();
@@ -79,12 +90,14 @@ function ConfirmDelete({ onCancel, onSent }: { onCancel: () => void; onSent: () 
   });
 
   return (
-    <div className="flex flex-col gap-4">
-      <Alert variant="destructive">
-        <TriangleAlertIcon />
-        <AlertTitle>{text.confirmTitle}</AlertTitle>
-        <AlertDescription>{text.confirm}</AlertDescription>
-      </Alert>
+    <>
+      <AlertDialogHeader>
+        <AlertDialogMedia className="bg-destructive/10 text-destructive">
+          <TriangleAlertIcon />
+        </AlertDialogMedia>
+        <AlertDialogTitle>{text.confirmTitle}</AlertDialogTitle>
+        <AlertDialogDescription>{text.confirm}</AlertDialogDescription>
+      </AlertDialogHeader>
       {accounts.isPending ? (
         <Skeleton className="h-24" />
       ) : (
@@ -97,17 +110,15 @@ function ConfirmDelete({ onCancel, onSent }: { onCancel: () => void; onSent: () 
                 </form.AppField>
               )}
               <form.FormError />
-              <div className="flex justify-end gap-2">
-                <Button onClick={onCancel} type="button" variant="ghost">
-                  {common.cancel}
-                </Button>
+              <AlertDialogFooter>
+                <AlertDialogCancel>{common.cancel}</AlertDialogCancel>
                 <form.SubmitButton variant="destructive">{text.submit}</form.SubmitButton>
-              </div>
+              </AlertDialogFooter>
             </form.FormWrapper>
           </form.AppForm>
         ))
       )}
-    </div>
+    </>
   );
 }
 
@@ -120,25 +131,34 @@ function ConfirmDelete({ onCancel, onSent }: { onCancel: () => void; onSent: () 
 export function DeleteAccountCard({ user }: { user: User }) {
   const { deleteUser } = useAuth();
   const { deleteCard: text } = useLocalization();
-  const [step, setStep] = React.useState<"idle" | "confirm" | "sent">("idle");
+  const [open, setOpen] = React.useState(false);
+  const [sent, setSent] = React.useState(false);
   if (!deleteUser) return null;
 
   return (
     <SettingsCard
       action={
-        step === "idle" && (
-          <Button onClick={() => setStep("confirm")} variant="destructive">
-            {text.start}
-          </Button>
+        !sent && (
+          <AlertDialog onOpenChange={setOpen} open={open}>
+            <AlertDialogTrigger render={<Button variant="destructive" />}>
+              {text.start}
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <ConfirmDelete
+                onSent={() => {
+                  setOpen(false);
+                  setSent(true);
+                }}
+              />
+            </AlertDialogContent>
+          </AlertDialog>
         )
       }
       className="border-destructive/40"
       description={text.description}
       title={text.title}
     >
-      {step === "confirm" ? (
-        <ConfirmDelete onCancel={() => setStep("idle")} onSent={() => setStep("sent")} />
-      ) : step === "sent" ? (
+      {sent ? (
         <div className="flex flex-col gap-4">
           <Alert>
             <MailCheckIcon />

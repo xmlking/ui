@@ -72,6 +72,8 @@ export type OrganizationClient = AuthClient & {
       role: "admin" | "member" | "owner";
       organizationId?: string;
       resend?: boolean;
+      /** With teams on, the team they join when they accept. */
+      teamId?: string;
     }>;
     cancelInvitation: AuthCall<{ invitationId: string }>;
     acceptInvitation: AuthCall<{ invitationId: string }>;

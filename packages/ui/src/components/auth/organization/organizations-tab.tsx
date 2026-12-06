@@ -1,6 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "@ui-sdk/react/toast";
+import * as React from "react";
 
 import { Badge } from "@/registry/ui-sdk/components/ui/badge";
 import { Button, buttonVariants } from "@/registry/ui-sdk/components/ui/button";
@@ -8,6 +9,7 @@ import { Skeleton } from "@/registry/ui-sdk/components/ui/skeleton";
 import { Spinner } from "@/registry/ui-sdk/components/ui/spinner";
 
 import { RouterLink } from "@/registry/ui-sdk/components/auth/auth-card";
+import { FormDialog, useParamDialog } from "@/registry/ui-sdk/components/auth/auth-dialog";
 import {
   fieldErrors,
   useAuthForm,
@@ -18,9 +20,9 @@ import type {
   OrganizationClient,
 } from "@/registry/ui-sdk/components/auth/organization/organization-client";
 import {
-  organizationKeys,
   useActiveOrganizationId,
   useOrganizations,
+  useReceivedInvitations,
 } from "@/registry/ui-sdk/components/auth/organization/organization-queries";
 import {
   OrganizationLogo,
@@ -29,10 +31,10 @@ import {
 } from "@/registry/ui-sdk/components/auth/organization/organization-shared";
 import { sanitizeSlug, SLUG } from "@/registry/ui-sdk/components/auth/organization/slug";
 import { SettingsCard } from "@/registry/ui-sdk/components/auth/settings/settings-card";
-import { unwrap } from "@/registry/ui-sdk/lib/auth/errors";
 import { format } from "@/registry/ui-sdk/lib/auth/localization";
-import { useAuthPaths } from "@/registry/ui-sdk/lib/auth/paths";
-import { useAuthMutation } from "@/registry/ui-sdk/lib/auth/queries";
+import { isAuthError } from "@/registry/ui-sdk/lib/auth/errors";
+import { absoluteURL, useAuthPaths } from "@/registry/ui-sdk/lib/auth/paths";
+import { authKeys, useAuthMutation, useSession } from "@/registry/ui-sdk/lib/auth/queries";
 
 export const ORGANIZATION_TAB = "organization";
 export const ORGANIZATIONS_TAB = "organizations";
@@ -52,11 +54,13 @@ export function useSlugCheck(client: OrganizationClient) {
 }
 
 /**
- * Creates an organization and makes it the active one. The slug follows the name, sanitized,
- * until the user edits it, and is checked as it's typed.
+ * Creates an organization, in a dialog, and makes it the active one. The slug follows the
+ * name, sanitized, until the user edits it, and is checked as it's typed. It opens by itself
+ * on `?create`, which the user menu's "Create an organization" links to.
  */
-export function CreateOrganizationCard({ client }: { client: OrganizationClient }) {
+export function CreateOrganizationDialog({ client }: { client: OrganizationClient }) {
   const text = useOrganizationText();
+  const { open, setOpen } = useParamDialog("create");
   const paths = useAuthPaths();
   const navigate = useNavigate();
   const slug = useSlugCheck(client);
@@ -71,6 +75,7 @@ export function CreateOrganizationCard({ client }: { client: OrganizationClient 
     {
       toastErrors: false,
       onSuccess: async (_data, value) => {
+        setOpen(false);
         toast.success(format(text.created, { name: value.orgName }));
         await navigate({ href: paths.settingsTab(ORGANIZATION_TAB) });
       },
@@ -98,10 +103,16 @@ export function CreateOrganizationCard({ client }: { client: OrganizationClient 
 
   return (
     <form.AppForm>
-      <SettingsCard
-        action={<form.SubmitButton>{text.createSubmit}</form.SubmitButton>}
+      <FormDialog
         description={text.createDescription}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) form.reset();
+        }}
+        open={open}
+        submit={<form.SubmitButton>{text.createSubmit}</form.SubmitButton>}
         title={text.createTitle}
+        trigger={<Button>{text.create}</Button>}
       >
         <form.FormWrapper>
           <form.AppField
@@ -143,7 +154,7 @@ export function CreateOrganizationCard({ client }: { client: OrganizationClient 
           </form.AppField>
           <form.FormError />
         </form.FormWrapper>
-      </SettingsCard>
+      </FormDialog>
     </form.AppForm>
   );
 }
@@ -203,7 +214,11 @@ export function OrganizationsCard({ client }: { client: OrganizationClient }) {
   const organizations = useOrganizations(client);
   const activeId = useActiveOrganizationId();
   return (
-    <SettingsCard description={text.listDescription} title={text.listTitle}>
+    <SettingsCard
+      action={<CreateOrganizationDialog client={client} />}
+      description={text.listDescription}
+      title={text.listTitle}
+    >
       {organizations.isPending ? (
         <Skeleton className="h-16" />
       ) : organizations.data?.length ? (
@@ -280,15 +295,57 @@ function ReceivedInvitationRow({
 }
 
 /** Invitations the signed-in user has received, to accept or decline. Hidden with none. */
+function VerifyToSeeInvitations({ email }: { email: string }) {
+  const text = useOrganizationText();
+  const paths = useAuthPaths();
+  const send = useAuthMutation(
+    (client) =>
+      client.sendVerificationEmail({
+        email,
+        callbackURL: absoluteURL(paths.callbackTo(paths.settingsTab(ORGANIZATIONS_TAB))),
+      }),
+    { invalidates: [], successMessage: format(text.verifySent, { email }) },
+  );
+  const queryClient = useQueryClient();
+  const [rechecking, setRechecking] = React.useState(false);
+  // Verifying happens in the email, maybe in another tab: read the session and invitations again.
+  const recheck = async () => {
+    setRechecking(true);
+    await queryClient.invalidateQueries({ queryKey: authKeys.all });
+    setRechecking(false);
+  };
+  return (
+    <SettingsCard
+      action={
+        <>
+          <Button disabled={rechecking} onClick={() => void recheck()} variant="ghost">
+            {text.verifiedIt}
+          </Button>
+          <Button
+            aria-busy={send.isPending || undefined}
+            disabled={send.isPending}
+            onClick={() => send.mutate()}
+            variant="outline"
+          >
+            {send.isPending && <Spinner data-icon="inline-start" />}
+            {text.sendVerification}
+          </Button>
+        </>
+      }
+      description={text.verifyToSee}
+      title={text.receivedTitle}
+    />
+  );
+}
+
 export function ReceivedInvitationsCard({ client }: { client: OrganizationClient }) {
   const text = useOrganizationText();
-  const invitations = useQuery({
-    queryKey: organizationKeys.userInvitations(),
-    queryFn: async () =>
-      (await unwrap(client.organization.listUserInvitations())).filter(
-        (invitation) => invitation.status === "pending",
-      ),
-  });
+  const user = useSession().data?.user;
+  const invitations = useReceivedInvitations(client);
+  // better-auth lists the invitations sent to an email only once it's verified.
+  if (user && isAuthError(invitations.error, "EMAIL_VERIFICATION_REQUIRED_FOR_INVITATION")) {
+    return <VerifyToSeeInvitations email={user.email} />;
+  }
   if (!invitations.data?.length) return null;
   return (
     <SettingsCard description={text.receivedDescription} title={text.receivedTitle}>

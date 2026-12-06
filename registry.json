@@ -22,10 +22,12 @@
       ],
       "registryDependencies": [
         "alert",
+        "alert-dialog",
         "avatar",
         "badge",
         "button",
         "card",
+        "dialog",
         "dropdown-menu",
         "field",
         "skeleton",
@@ -48,6 +50,11 @@
           "path": "packages/ui/src/components/auth/auth-card.tsx",
           "type": "registry:component",
           "target": "components/auth/auth-card.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/auth-dialog.tsx",
+          "type": "registry:component",
+          "target": "components/auth/auth-dialog.tsx"
         },
         {
           "path": "packages/ui/src/components/auth/auth-form.tsx",
@@ -208,6 +215,7 @@
       ],
       "registryDependencies": [
         "alert",
+        "alert-dialog",
         "badge",
         "button",
         "card",
@@ -519,6 +527,7 @@
         "badge",
         "button",
         "checkbox",
+        "dialog",
         "dropdown-menu",
         "input",
         "select",
