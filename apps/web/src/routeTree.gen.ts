@@ -10,9 +10,11 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AgentDemoRouteImport } from './routes/agent-demo'
 import { Route as DeviceSignInRouteImport } from './routes/device-sign-in'
 import { Route as FormRouteImport } from './routes/form'
 import { Route as MailRouteImport } from './routes/mail'
+import { Route as DotwellKnownAgentConfigurationRouteImport } from './routes/[.]well-known/agent-configuration'
 import { Route as AuthViewRouteImport } from './routes/auth/$view'
 import { Route as SettingsTabRouteImport } from './routes/settings/$tab'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -20,6 +22,11 @@ import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgentDemoRoute = AgentDemoRouteImport.update({
+  id: '/agent-demo',
+  path: '/agent-demo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DeviceSignInRoute = DeviceSignInRouteImport.update({
@@ -37,6 +44,12 @@ const MailRoute = MailRouteImport.update({
   path: '/mail',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DotwellKnownAgentConfigurationRoute =
+  DotwellKnownAgentConfigurationRouteImport.update({
+    id: '/.well-known/agent-configuration',
+    path: '/.well-known/agent-configuration',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthViewRoute = AuthViewRouteImport.update({
   id: '/auth/$view',
   path: '/auth/$view',
@@ -55,18 +68,22 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/agent-demo': typeof AgentDemoRoute
   '/device-sign-in': typeof DeviceSignInRoute
   '/form': typeof FormRoute
   '/mail': typeof MailRoute
+  '/.well-known/agent-configuration': typeof DotwellKnownAgentConfigurationRoute
   '/auth/$view': typeof AuthViewRoute
   '/settings/$tab': typeof SettingsTabRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/agent-demo': typeof AgentDemoRoute
   '/device-sign-in': typeof DeviceSignInRoute
   '/form': typeof FormRoute
   '/mail': typeof MailRoute
+  '/.well-known/agent-configuration': typeof DotwellKnownAgentConfigurationRoute
   '/auth/$view': typeof AuthViewRoute
   '/settings/$tab': typeof SettingsTabRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -74,9 +91,11 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/agent-demo': typeof AgentDemoRoute
   '/device-sign-in': typeof DeviceSignInRoute
   '/form': typeof FormRoute
   '/mail': typeof MailRoute
+  '/.well-known/agent-configuration': typeof DotwellKnownAgentConfigurationRoute
   '/auth/$view': typeof AuthViewRoute
   '/settings/$tab': typeof SettingsTabRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -85,27 +104,33 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/agent-demo'
     | '/device-sign-in'
     | '/form'
     | '/mail'
+    | '/.well-known/agent-configuration'
     | '/auth/$view'
     | '/settings/$tab'
     | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/agent-demo'
     | '/device-sign-in'
     | '/form'
     | '/mail'
+    | '/.well-known/agent-configuration'
     | '/auth/$view'
     | '/settings/$tab'
     | '/api/auth/$'
   id:
     | '__root__'
     | '/'
+    | '/agent-demo'
     | '/device-sign-in'
     | '/form'
     | '/mail'
+    | '/.well-known/agent-configuration'
     | '/auth/$view'
     | '/settings/$tab'
     | '/api/auth/$'
@@ -113,9 +138,11 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AgentDemoRoute: typeof AgentDemoRoute
   DeviceSignInRoute: typeof DeviceSignInRoute
   FormRoute: typeof FormRoute
   MailRoute: typeof MailRoute
+  DotwellKnownAgentConfigurationRoute: typeof DotwellKnownAgentConfigurationRoute
   AuthViewRoute: typeof AuthViewRoute
   SettingsTabRoute: typeof SettingsTabRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -128,6 +155,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agent-demo': {
+      id: '/agent-demo'
+      path: '/agent-demo'
+      fullPath: '/agent-demo'
+      preLoaderRoute: typeof AgentDemoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/device-sign-in': {
@@ -149,6 +183,13 @@ declare module '@tanstack/react-router' {
       path: '/mail'
       fullPath: '/mail'
       preLoaderRoute: typeof MailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/agent-configuration': {
+      id: '/.well-known/agent-configuration'
+      path: '/.well-known/agent-configuration'
+      fullPath: '/.well-known/agent-configuration'
+      preLoaderRoute: typeof DotwellKnownAgentConfigurationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/$view': {
@@ -177,9 +218,11 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AgentDemoRoute: AgentDemoRoute,
   DeviceSignInRoute: DeviceSignInRoute,
   FormRoute: FormRoute,
   MailRoute: MailRoute,
+  DotwellKnownAgentConfigurationRoute: DotwellKnownAgentConfigurationRoute,
   AuthViewRoute: AuthViewRoute,
   SettingsTabRoute: SettingsTabRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,

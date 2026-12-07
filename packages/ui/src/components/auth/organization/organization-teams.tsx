@@ -327,7 +327,7 @@ function AddTeamMemberDialog({
             <SelectTrigger aria-label={text.member} className="w-full">
               <SelectValue placeholder={text.addPlaceholder} />
             </SelectTrigger>
-            {/* Inside a dialog its first frame is misplaced, then corrected: opening below fades that frame out, and no transition slides the correction. */}
+            {/* The style's duration-100 transitions every property (transition-property defaults to all), so the origin eases in and the popup drifts as it opens; transition-none leaves only its keyframe animation. */}
             <SelectContent alignItemWithTrigger={false} className="transition-none">
               {others.map((member) => (
                 <SelectItem key={member.userId} value={member.userId}>

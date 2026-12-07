@@ -64,7 +64,7 @@ export function SelectField({
         >
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
-        {/* Inside a dialog its first frame is misplaced, then corrected: hide that frame, and don't transition the correction. */}
+        {/* The style's duration-100 transitions every property (transition-property defaults to all), so the origin eases in and the popup drifts as it opens; transition-none leaves only its keyframe animation. */}
         <SelectContent className="transition-none data-starting-style:opacity-0">
           {options.map((option) => (
             <SelectItem disabled={option.disabled} key={option.value} value={option.value}>

@@ -6,13 +6,10 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@xmlking/ui/compon
 import { isGuest } from "@xmlking/ui/lib/auth/auth-client";
 import { useSession } from "@xmlking/ui/lib/auth/queries";
 import {
+  BotIcon,
+  Building2Icon,
   FingerprintIcon,
-  InboxIcon,
   KeyRoundIcon,
-  KeySquareIcon,
-  LockKeyholeIcon,
-  MailIcon,
-  RotateCcwKeyIcon,
   ShieldIcon,
   TextCursorInputIcon,
   TvIcon,
@@ -48,56 +45,36 @@ const tours: Tour[] = [
   {
     title: "Sign in",
     icon: <KeyRoundIcon />,
-    description: "Password with a username or an email, a passkey, or a passwordless method.",
-    hint: "Turn on two-factor first to see the code step.",
+    description:
+      "A username or an email with a password, a passkey, an emailed link or code, or as a guest.",
+    hint: "Sign-in and forgot-password codes land in the Mailbox. Turn on two-factor to see its step.",
     link: { to: "/auth/$view", params: { view: "sign-in" } },
-  },
-  {
-    title: "Magic link",
-    icon: <MailIcon />,
-    description: "Sign in, or sign up, with a link sent to your email.",
-    hint: "Open the link from the Mailbox.",
-    link: { to: "/auth/$view", params: { view: "magic-link" } },
-  },
-  {
-    title: "Email code",
-    icon: <LockKeyholeIcon />,
-    description: "A 6-digit code instead of a password; a full code signs you in.",
-    hint: "The code is in the Mailbox.",
-    link: { to: "/auth/$view", params: { view: "email-otp" } },
-  },
-  {
-    title: "Forgot password",
-    icon: <RotateCcwKeyIcon />,
-    description: "A reset link, and a new password from it.",
-    hint: "Open the link twice: it works once.",
-    link: { to: "/auth/$view", params: { view: "forgot-password" } },
   },
   {
     title: "Account settings",
     icon: <UserRoundIcon />,
-    description: "Your name and email.",
+    description: "Avatar, name, email, username, profile, appearance, and deleting the account.",
     hint: "Signed out? You'll sign in first and come back.",
     link: { to: "/settings/$tab", params: { tab: "account" } },
   },
   {
     title: "Security settings",
     icon: <FingerprintIcon />,
-    description: "Password, devices in a TanStack Table, passkeys and two-factor with a QR code.",
+    description: "Password, devices, passkeys, two-factor, API keys and the agents you've allowed.",
     hint: "Sign in from a second browser to see two sessions.",
     link: { to: "/settings/$tab", params: { tab: "security" } },
   },
   {
-    title: "API keys",
-    icon: <KeySquareIcon />,
-    description: "Create a key, copied once, then rename, disable or delete it.",
-    hint: "Organization keys are on the Organization tab, for owners.",
-    link: { to: "/settings/$tab", params: { tab: "security" } },
+    title: "Organizations",
+    icon: <Building2Icon />,
+    description: "Members and roles, invitations, teams, custom roles and organization API keys.",
+    hint: "Only admins create them: add your email to ADMIN_EMAILS in .env.",
+    link: { to: "/settings/$tab", params: { tab: "organizations" } },
   },
   {
     title: "Admin",
     icon: <ShieldIcon />,
-    description: "Every user: roles, bans, passwords, and signing in as them.",
+    description: "Every user and organization: roles, bans, passwords, and signing in as them.",
     hint: "Only for admins: add your email to ADMIN_EMAILS in .env, then sign in again.",
     link: { to: "/settings/$tab", params: { tab: "admin" } },
   },
@@ -109,11 +86,11 @@ const tours: Tour[] = [
     link: { to: "/device-sign-in" },
   },
   {
-    title: "Mailbox",
-    icon: <InboxIcon />,
-    description: "Development only: the emails this server would have sent.",
-    hint: "It refreshes itself; leave it open in a tab.",
-    link: { to: "/mail" },
+    title: "AI agents",
+    icon: <BotIcon />,
+    description: "A pretend agent registers and asks for access; allow it, then revoke it.",
+    hint: "Its access shows on Settings, Security, under Agents.",
+    link: { to: "/agent-demo" },
   },
 ];
 
@@ -199,7 +176,7 @@ export function Overview() {
         <p className="text-muted-foreground">
           The form suite and the auth suite, installed the way you would and wired to a real Better
           Auth server on SQLite, with magic link, email OTP, username, passkey, two-factor,
-          organizations, API keys, admin and device sign in. Emails go to the{" "}
+          organizations, API keys, admin, device sign in, AI agents and Turnstile. Emails go to the{" "}
           <Link className="underline underline-offset-4" to="/mail">
             Mailbox
           </Link>{" "}

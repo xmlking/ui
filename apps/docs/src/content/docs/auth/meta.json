@@ -21,6 +21,8 @@
     "api-key",
     "admin",
     "admin-organization",
-    "device-authorization"
+    "device-authorization",
+    "agent-auth",
+    "billing"
   ]
 }

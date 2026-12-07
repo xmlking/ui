@@ -1,0 +1,57 @@
+---
+title: Agent Auth
+description: Let AI agents act for users, with what each may do approved and revocable.
+---
+
+<ComponentPreview name="agent-auth" />
+
+## Installation
+
+<InstallCommand items="auth-agent-auth" />
+
+It needs the [settings](/docs/auth/settings) item for its card. Install `@better-auth/agent-auth` yourself.
+
+## Setup
+
+Add `agentAuth()` from `@better-auth/agent-auth` on the server, with the capabilities agents may ask for and `deviceAuthorizationPage` pointing at the view, and `agentAuthClient()` from `@better-auth/agent-auth/client` on the client:
+
+```ts title="src/lib/auth.ts"
+agentAuth({
+  providerName: "my-app",
+  deviceAuthorizationPage: "/auth/agent",
+  capabilities: [
+    { name: "read_notes", description: "Read your notes" },
+    { name: "delete_notes", description: "Delete notes", approvalStrength: "webauthn" },
+  ],
+  onExecute: async ({ capability, arguments: args, agentSession }) => {
+    // Do it, as agentSession's user.
+  },
+});
+```
+
+```ts title="src/lib/auth-client.ts"
+import { agentAuthClient } from "@better-auth/agent-auth/client";
+import { startAuthentication } from "@simplewebauthn/browser";
+import { agentAuthPlugin } from "@/components/auth/agent-auth/agent-auth";
+
+export const authClient = createAuthClient({ plugins: [agentAuthClient()] });
+export const authPlugins = [
+  agentAuthPlugin(authClient, {
+    // For capabilities with approvalStrength: "webauthn".
+    authenticateWithPasskey: (optionsJSON) => startAuthentication({ optionsJSON }),
+  }),
+];
+```
+
+Serve the discovery document at `/.well-known/agent-configuration`, with `auth.api.getAgentConfiguration()`, so agents can find the provider.
+
+## Behavior
+
+- **`/auth/agent`** is where an agent sends its user, with `?agent_id=` and `?code=`. Signed-out visitors sign in first and come back.
+- For an agent already linked to the user, it lists what the agent asks for, each with its description, reason, limits and the check it needs, to allow some or all of it, or deny it. A `webauthn` capability asks for a passkey with `authenticateWithPasskey`; without it, it says the app can't.
+- A new agent, that no one has claimed yet, can't be read before it's allowed. The view shows its code to compare with the one the agent shows, and **Allow** claims it with the code and grants what it asked for; the details are then on the Agents card.
+- **Settings, Security** gets an Agents card: each agent with its host, mode and last use, and each capability's state, with **Revoke** for the allowed ones.
+
+better-auth's device authorization plugin and this one both name an endpoint `deviceCode`. With both, the one listed later wins, so put `deviceAuthorization()` after `agentAuth()` to keep `/device/code`. The client's types then lose `authClient.device.code`; call it with `authClient.$fetch("/device/code", { method: "POST", body })`.
+
+Text is in the `agentAuth` namespace.

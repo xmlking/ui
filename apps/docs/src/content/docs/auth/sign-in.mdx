@@ -51,3 +51,5 @@ import { Turnstile } from "@marsidev/react-turnstile";
   }}
 >
 ```
+
+Without a package, a widget can load Turnstile's script itself: the example app's [`turnstile.tsx`](https://github.com/xmlking/ui/blob/main/apps/web/src/features/captcha/turnstile.tsx) does, with Cloudflare's always-passing testing keys (`1x00000000000000000000AA`, and `1x0000000000000000000000000000000AA` for the server) until real ones are set. better-auth's plugin guards `/sign-up/email`, `/sign-in/email` and `/request-password-reset` by default; add other endpoints, like `/sign-in/username` or the email OTP ones, to its `endpoints` to guard them too.

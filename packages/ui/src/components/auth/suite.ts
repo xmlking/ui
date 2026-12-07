@@ -150,6 +150,18 @@ export default defineSuite({
       files: ["admin/admin-organizations.tsx", "admin/admin-organizations-client.ts"],
       lib: ["admin-organization-plugin.ts", "admin-organization-client-plugin.ts"],
     },
+    "auth-agent-auth": {
+      title: "Auth Agent Auth",
+      description:
+        "AI agents, for @better-auth/agent-auth: an agent view where the user allows some or all of what an agent asks, or denies it (with a passkey for capabilities that need one), and an Agents card on the security tab to revoke what each agent may do.",
+      files: ["agent-auth/agent-auth.tsx", "agent-auth/agent-auth-client.ts"],
+    },
+    "auth-billing": {
+      title: "Auth Billing",
+      description:
+        "Subscriptions, for @better-auth/stripe: a Billing settings tab with the current plan (renewal, Stripe's billing portal, cancel at the period's end or keep it) and the plans to choose from, monthly or yearly, through Stripe Checkout.",
+      files: ["billing/billing.tsx", "billing/billing-client.ts"],
+    },
     "auth-device-authorization": {
       title: "Auth Device Authorization",
       description:
@@ -189,5 +201,14 @@ export default defineSuite({
         "two-factor/qr-code.tsx",
       ],
     },
+  },
+  bundle: {
+    name: "auth-all",
+    title: "Auth (everything)",
+    description:
+      "The whole auth suite at once: the core, settings, emails and every plugin item, with components/auth/all.ts re-exporting each plugin factory.",
+    file: "all.ts",
+    target: "all.ts",
+    docs: "Every plugin still needs its better-auth server and client plugins, and some their own packages (like @better-auth/passkey and @better-auth/api-key): see each plugin's page.",
   },
 });

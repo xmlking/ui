@@ -1,0 +1,63 @@
+---
+title: Billing
+description: Subscriptions with Stripe, with the current plan, the plans to choose from and the billing portal.
+---
+
+<ComponentPreview name="billing" />
+
+## Installation
+
+<InstallCommand items="auth-billing" />
+
+It needs the [settings](/docs/auth/settings) item for its tab. Install `@better-auth/stripe` and `stripe` yourself.
+
+## Setup
+
+Add `stripe()` from `@better-auth/stripe` on the server, with your plans' Stripe price IDs, and `stripeClient({ subscription: true })` from `@better-auth/stripe/client` on the client. Give the plugin the plans to show: their `name` matches the server's, and the prices are for display, in minor units:
+
+```ts title="src/lib/auth.ts"
+import { stripe } from "@better-auth/stripe";
+import Stripe from "stripe";
+
+stripe({
+  stripeClient: new Stripe(process.env.STRIPE_SECRET_KEY!),
+  stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET!,
+  createCustomerOnSignUp: true,
+  subscription: {
+    enabled: true,
+    plans: [{ name: "pro", priceId: "price_…", annualDiscountPriceId: "price_…" }],
+  },
+});
+```
+
+```ts title="src/lib/auth-client.ts"
+import { stripeClient } from "@better-auth/stripe/client";
+import { billingPlugin } from "@/components/auth/billing/billing";
+
+export const authClient = createAuthClient({ plugins: [stripeClient({ subscription: true })] });
+export const authPlugins = [
+  billingPlugin(authClient, {
+    plans: [
+      {
+        name: "pro",
+        title: "Pro",
+        prices: { month: 2900, year: 29000 },
+        features: ["Unlimited projects", "Priority support"],
+        highlighted: true,
+      },
+    ],
+  }),
+];
+```
+
+Stripe tells the server about payments with webhooks, at `/api/auth/stripe/webhook`. Locally, forward them with `stripe listen --forward-to localhost:3000/api/auth/stripe/webhook`.
+
+## Behavior
+
+- **Settings, Billing** shows the user's plan: Active or Trial, monthly or yearly, and when it renews, or when it ends after a cancellation.
+- **Plans** lists the plans for the chosen period, with a Monthly / Yearly switch when plans have both. Choosing one opens Stripe Checkout; switching changes the current subscription. Stripe brings the user back to the Billing tab.
+- **Manage billing** opens Stripe's billing portal, for payment methods and invoices.
+- **Cancel plan** asks first, then opens the portal to confirm: the plan stays until the end of the period. **Keep** undoes it before then.
+- A server without the Stripe plugin answers 404, and the tab says billing isn't set up.
+
+Text is in the `billing` namespace.

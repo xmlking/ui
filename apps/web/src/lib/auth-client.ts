@@ -1,5 +1,9 @@
+import { agentAuthClient } from "@better-auth/agent-auth/client";
 import { apiKeyClient } from "@better-auth/api-key/client";
+import { agentAuthPlugin } from "@xmlking/ui/components/auth/agent-auth/agent-auth";
 import { passkeyClient } from "@better-auth/passkey/client";
+import { stripeClient } from "@better-auth/stripe/client";
+import { billingPlugin } from "@xmlking/ui/components/auth/billing/billing";
 import { apiKeyPlugin } from "@xmlking/ui/components/auth/api-key/api-key";
 import { adminPlugin } from "@xmlking/ui/components/auth/admin/admin";
 import { adminOrganizationPlugin } from "@xmlking/ui/components/auth/admin/admin-organizations";
@@ -44,6 +48,8 @@ export const authClient = createAuthClient({
     adminClient(),
     adminOrganizationClient(),
     deviceAuthorizationClient(),
+    agentAuthClient(),
+    stripeClient({ subscription: true }),
   ],
 });
 
@@ -69,4 +75,17 @@ export const authPlugins = [
   adminPlugin(authClient),
   adminOrganizationPlugin(authClient),
   deviceAuthorizationPlugin(authClient),
+  agentAuthPlugin(authClient),
+  // The plans to show; the server's stripe() has their Stripe price IDs, from .env.
+  billingPlugin(authClient, {
+    plans: [
+      {
+        name: "pro",
+        title: "Pro",
+        description: "Everything, for one person.",
+        prices: { month: 1200, year: 12000 },
+        features: ["Unlimited organizations", "API keys for every app", "Priority support"],
+      },
+    ],
+  }),
 ];

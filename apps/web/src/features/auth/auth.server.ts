@@ -1,15 +1,18 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
+import { agentAuth } from "@better-auth/agent-auth";
 import { apiKey } from "@better-auth/api-key";
 import { adminOrganization } from "@xmlking/ui/lib/auth/admin-organization-plugin";
 import { passkey } from "@better-auth/passkey";
+import { stripe } from "@better-auth/stripe";
 import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import {
   admin,
   anonymous,
   bearer,
+  captcha,
   deviceAuthorization,
   emailOTP,
   lastLoginMethod,
@@ -27,6 +30,7 @@ import {
   ownerAc,
 } from "better-auth/plugins/organization/access";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
+import Stripe from "stripe";
 
 import { emails } from "./emails.server";
 
@@ -61,6 +65,32 @@ const isAdmin = (user: Record<string, unknown>) =>
   (typeof user.role === "string" ? user.role : "")
     .split(",")
     .some((role) => role.trim() === "admin");
+
+// Cloudflare's testing secret: every token passes. Set TURNSTILE_SECRET_KEY (and
+// VITE_TURNSTILE_SITE_KEY for the widget) in .env for real checks.
+const TURNSTILE_TESTING_SECRET = "1x0000000000000000000000000000000AA";
+
+// Billing, with Stripe's test mode keys in .env; without them the Billing tab says it's off.
+const billing =
+  process.env.STRIPE_SECRET_KEY &&
+  process.env.STRIPE_WEBHOOK_SECRET &&
+  process.env.STRIPE_PRO_PRICE_ID
+    ? stripe({
+        stripeClient: new Stripe(process.env.STRIPE_SECRET_KEY),
+        stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
+        createCustomerOnSignUp: true,
+        subscription: {
+          enabled: true,
+          plans: [
+            {
+              name: "pro",
+              priceId: process.env.STRIPE_PRO_PRICE_ID,
+              annualDiscountPriceId: process.env.STRIPE_PRO_ANNUAL_PRICE_ID || undefined,
+            },
+          ],
+        },
+      })
+    : undefined;
 
 const github =
   process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET
@@ -167,6 +197,11 @@ export const auth = betterAuth({
     },
   },
   plugins: [
+    // Turnstile on sign in, sign up and forgot password: the plugin's default endpoints.
+    captcha({
+      provider: "cloudflare-turnstile",
+      secretKey: process.env.TURNSTILE_SECRET_KEY || TURNSTILE_TESTING_SECRET,
+    }),
     username(),
     magicLink({
       sendMagicLink: ({ email, url }, ctx) => emails.magicLink({ email, url }, ctx?.request),
@@ -214,6 +249,22 @@ export const auth = betterAuth({
       // better-auth names most sign ins itself; a username one needs saying.
       customResolveMethod: (ctx) => (ctx.path === "/sign-in/username" ? "username" : null),
     }),
+    // AI agents: they register, then their user allows what they ask at /auth/agent. Before
+    // deviceAuthorization(): both name an endpoint `deviceCode`, and the later one wins, so
+    // /device/code stays the device sign in's (agent-auth's /agent/device/code is shadowed).
+    agentAuth({
+      providerName: "xmlking/ui example",
+      providerDescription: "The registry's example app",
+      deviceAuthorizationPage: "/auth/agent",
+      // Agents bring their own host key, like a CLI on a laptop; fine for a local example.
+      allowDynamicHostRegistration: true,
+      capabilities: [
+        { name: "read_profile", description: "Read your name and email" },
+        { name: "list_organizations", description: "List your organizations" },
+        { name: "send_test_email", description: "Send you a test email, in the Mailbox" },
+      ],
+      onExecute: ({ capability }) => ({ ok: true, capability }),
+    }),
     // TVs and CLIs: they show a code, entered and approved at /auth/device.
     deviceAuthorization({ verificationUri: "/auth/device" }),
     // `Authorization: Bearer <token>` for sessions without a cookie, like a device's.
@@ -225,6 +276,7 @@ export const auth = betterAuth({
     // The user's own keys, and the organization's, on its Organization tab.
     apiKey([{ configId: "default" }, { configId: "organization", references: "organization" }]),
     passkey({ rpID: new URL(baseURL).hostname, rpName: "xmlking/ui example", origin: baseURL }),
+    ...(billing ? [billing] : []),
     // Last: lets better-auth set cookies from server functions too.
     tanstackStartCookies(),
   ],

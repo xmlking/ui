@@ -1,3 +1,5 @@
+import { agentAuthClient } from "@better-auth/agent-auth/client";
+import { stripeClient } from "@better-auth/stripe/client";
 import { apiKeyClient } from "@better-auth/api-key/client";
 import { passkeyClient } from "@better-auth/passkey/client";
 import {
@@ -18,6 +20,8 @@ import { expect, test } from "vite-plus/test";
 import type { DeviceAuthorizationClient } from "@/registry/ui-sdk/components/auth/device-authorization/device-authorization-client";
 import type { AdminOrganizationClient } from "@/registry/ui-sdk/components/auth/admin/admin-organizations-client";
 import { adminOrganizationClient } from "@/registry/ui-sdk/lib/auth/admin-organization-client-plugin";
+import type { BillingClient } from "@/registry/ui-sdk/components/auth/billing/billing-client";
+import type { AgentAuthClient } from "@/registry/ui-sdk/components/auth/agent-auth/agent-auth-client";
 import type { AdminClient } from "@/registry/ui-sdk/components/auth/admin/admin-client";
 import type { ApiKeyClient } from "@/registry/ui-sdk/components/auth/api-key/api-key-client";
 import type { AnonymousClient } from "@/registry/ui-sdk/components/auth/anonymous/anonymous-client";
@@ -72,9 +76,16 @@ test("real clients with each client plugin satisfy the plugin contracts", () => 
     baseURL,
     plugins: [adminOrganizationClient()],
   });
+  const billing: BillingClient = createAuthClient({
+    baseURL,
+    plugins: [stripeClient({ subscription: true })],
+  });
+  const agentAuth: AgentAuthClient = createAuthClient({ baseURL, plugins: [agentAuthClient()] });
   const admin: AdminClient = createAuthClient({ baseURL, plugins: [adminClient()] });
   const apiKey: ApiKeyClient = createAuthClient({ baseURL, plugins: [apiKeyClient()] });
   expect([
+    billing,
+    agentAuth,
     adminOrganization,
     device,
     admin,
@@ -90,7 +101,7 @@ test("real clients with each client plugin satisfy the plugin contracts", () => 
     anonymous,
     lastLoginMethod,
     multiSession,
-  ]).toHaveLength(15);
+  ]).toHaveLength(17);
 });
 
 test("the fake implements every plugin", () => {
@@ -107,6 +118,8 @@ test("the fake implements every plugin", () => {
     ApiKeyClient &
     AdminClient &
     AdminOrganizationClient &
-    DeviceAuthorizationClient = createFakeAuthClient();
+    DeviceAuthorizationClient &
+    AgentAuthClient &
+    BillingClient = createFakeAuthClient();
   expect(typeof fake.twoFactor.verifyTotp).toBe("function");
 });

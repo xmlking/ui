@@ -15,6 +15,7 @@ import { useSession } from "@xmlking/ui/lib/auth/queries";
 import type * as React from "react";
 
 import { getAuthConfig } from "#features/auth/auth.functions";
+import { TurnstileWidget } from "#features/captcha/turnstile";
 import { authClient, authPlugins } from "#lib/auth-client";
 import appCss from "#styles.css?url";
 
@@ -89,6 +90,7 @@ function RootLayout() {
   const { socialProviders } = Route.useLoaderData();
   return (
     <AuthProvider
+      captcha={{ widget: TurnstileWidget }}
       client={authClient}
       deleteUser
       emailAndPassword={{ rememberMe: true, strengthMeter: true }}

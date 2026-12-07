@@ -25,6 +25,17 @@ import {
 } from "@/registry/ui-sdk/testing/fake-organization";
 import { createFakeApiKey, type FakeApiKeySeed } from "@/registry/ui-sdk/testing/fake-api-key";
 import { createFakeAdmin } from "@/registry/ui-sdk/testing/fake-admin";
+import {
+  createFakeBilling,
+  type FakeSubscriptionSeed,
+} from "@/registry/ui-sdk/testing/fake-billing";
+import type { BillingClient } from "@/registry/ui-sdk/components/auth/billing/billing-client";
+import {
+  createFakeAgentAuth,
+  type FakeAgentSeed,
+  type FakeCapability,
+} from "@/registry/ui-sdk/testing/fake-agent-auth";
+import type { AgentAuthClient } from "@/registry/ui-sdk/components/auth/agent-auth/agent-auth-client";
 import type { AdminOrganizationClient } from "@/registry/ui-sdk/components/auth/admin/admin-organizations-client";
 import { createFakeDevice, type FakeDeviceSeed } from "@/registry/ui-sdk/testing/fake-device";
 import type { DeviceAuthorizationClient } from "@/registry/ui-sdk/components/auth/device-authorization/device-authorization-client";
@@ -116,6 +127,11 @@ export type FakeAuthOptions = {
   devices?: FakeDeviceSeed[];
   /** Only admins create organizations, like `allowUserToCreateOrganization`. */
   onlyAdminsCreateOrganizations?: boolean;
+  /** Agents acting for seeded users, and the capabilities the provider offers them. */
+  agents?: FakeAgentSeed[];
+  capabilities?: FakeCapability[];
+  /** Stripe subscriptions, by seeded user email. */
+  subscriptions?: FakeSubscriptionSeed[];
 };
 
 type WithFetchOptions = { fetchOptions?: { headers?: Record<string, string> } };
@@ -157,6 +173,9 @@ export function createFakeAuthClient({
   apiKeys: apiKeySeeds,
   devices: deviceSeeds,
   onlyAdminsCreateOrganizations = false,
+  agents: agentSeeds,
+  capabilities: capabilitySeeds,
+  subscriptions: subscriptionSeeds,
 }: FakeAuthOptions = {}) {
   const users = new Map<string, StoredUser>();
   const sessions: Session[] = [];
@@ -426,6 +445,15 @@ export function createFakeAuthClient({
       return true;
     },
   });
+  const billing = createFakeBilling(
+    { call, me: () => currentUser(), userByEmail: (email) => users.get(email)?.user },
+    subscriptionSeeds,
+  );
+  const agentAuth = createFakeAgentAuth(
+    { call, me: () => currentUser(), userByEmail: (email) => users.get(email)?.user },
+    agentSeeds,
+    capabilitySeeds,
+  );
   const device = createFakeDevice({ call, me: () => currentUser() }, deviceSeeds);
   const apiKey = createFakeApiKey(
     {
@@ -753,6 +781,8 @@ export function createFakeAuthClient({
     apiKey: apiKey.api,
     admin,
     device: device.device,
+    ...agentAuth.api,
+    subscription: billing.api,
     multiSession: {
       listDeviceSessions: () =>
         signedIn(() => {
@@ -869,7 +899,9 @@ export function createFakeAuthClient({
     ApiKeyClient &
     AdminClient &
     AdminOrganizationClient &
-    DeviceAuthorizationClient;
+    DeviceAuthorizationClient &
+    AgentAuthClient &
+    BillingClient;
 
   /** Uses up the latest `kind` code mailed to `email`, if it's `otp`. */
   function takeCode(email: string, kind: SentEmail["kind"], otp: string) {
@@ -914,6 +946,10 @@ export function createFakeAuthClient({
     teamMembersOf: organization.teamMembersOf,
     keyNamesOf: apiKey.keyNamesOf,
     deviceStatusOf: device.deviceStatusOf,
+    agentIdOf: agentAuth.agentIdOf,
+    grantsOf: agentAuth.grantsOf,
+    planOf: billing.planOf,
+    portalVisits: billing.portalVisits,
     /** Whether an account with this email exists, like after deleting it. */
     hasUser(email: string) {
       return users.has(email);

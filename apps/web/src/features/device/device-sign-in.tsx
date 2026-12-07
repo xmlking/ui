@@ -26,6 +26,15 @@ type Code = {
   expiresAt: number;
 };
 
+type DeviceCode = {
+  device_code: string;
+  user_code: string;
+  verification_uri: string;
+  verification_uri_complete: string;
+  interval: number;
+  expires_in: number;
+};
+
 type State =
   | { step: "idle" }
   | { step: "requesting" }
@@ -57,12 +66,15 @@ export function DeviceSignIn() {
 
   const start = async () => {
     setState({ step: "requesting" });
-    const { data, error } = await authClient.device.code({
-      client_id: CLIENT_ID,
-      scope: "openid profile",
+    // agent-auth also names an endpoint `deviceCode`, which hides `authClient.device.code`
+    // from the client's types; the request is the same.
+    const { data, error } = await authClient.$fetch<DeviceCode>("/device/code", {
+      method: "POST",
+      body: { client_id: CLIENT_ID, scope: "openid profile" },
     });
     if (error || !data) {
-      setState({ step: "failed", message: error?.error_description || "No code." });
+      const description = (error as { error_description?: string } | null)?.error_description;
+      setState({ step: "failed", message: description || "No code." });
       return;
     }
     setState({

@@ -13,6 +13,12 @@ The `auth` item has the views, [sign in](/docs/auth/sign-in), [sign up](/docs/au
 
 It installs the views to `components/auth/` and the layer to `lib/auth/`, with the form fields they use and the [Toaster](/docs/sumo/toaster).
 
+To install everything at once, the core, settings, emails and every plugin, use `auth-all`:
+
+<InstallCommand items="auth-all" />
+
+It adds `components/auth/all.ts`, which re-exports every plugin factory. Each plugin still needs its better-auth server and client plugins, and some their own packages, like `@better-auth/passkey`: see each plugin's page.
+
 ## Setup
 
 Create the better-auth client, then wrap your app in `AuthProvider`, inside the QueryClient and router it uses. This puts the client in `src/lib/auth-client.ts`, outside `lib/auth/`, which the registry owns:
