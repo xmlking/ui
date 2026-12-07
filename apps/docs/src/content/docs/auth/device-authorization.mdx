@@ -34,4 +34,6 @@ The device calls `/device/code`, shows the user code and `verification_uri`, and
 - The code is looked up, which claims it for the signed-in user, then the view shows it with the app's `client_id` and the scopes it asks for, to **Approve** or **Deny**.
 - A wrong, expired or used code says so, with the form to try another. The plugin's errors have no `code`, only OAuth's `error_description`; the view names them `INVALID_USER_CODE`, `EXPIRED_USER_CODE`, `DEVICE_CODE_ALREADY_PROCESSED` and `DEVICE_ACCESS_DENIED` (not `ACCESS_DENIED`, which is OAuth's, for a refused social sign in), so their text is in the `errors` namespace.
 
+With [agent auth](/docs/auth/agent-auth) too, both plugins name an endpoint `deviceCode`, and the one listed later wins: put `deviceAuthorization()` after `agentAuth()` on the server to keep `/device/code`. The client's types then lose `authClient.device.code`; call it with `authClient.$fetch("/device/code", { method: "POST", body })`.
+
 Text is in the `device` namespace.

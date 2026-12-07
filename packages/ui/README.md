@@ -18,13 +18,14 @@ src/
     auth/                       the auth views; suite.ts declares lib/auth/ too
     ui/                         vendored from shadcn's ui-sdk-nova style; never published
   lib/
-    auth/                       the auth layer: provider, query hooks, paths, errors, text, plugin type
+    auth/                       the auth layer: provider, query hooks, paths, errors, text, plugin type,
+                                and server plugins items ship, like admin-organization-plugin.ts
   testing/                      the fake better-auth client and the docs' AuthDemo; never published
   styles/globals.css            the ui-sdk-nova theme the apps use, plus the popup exit rule
 scripts/
   build-registry.ts             writes ../../registry.json from src/components
   suite.ts                      the suite.ts types
-tests/                          browser specs, mirroring src/
+tests/                          specs, mirroring src/: browser specs, and *.server.test.ts in Node
 ```
 
 **Imports.** Registry files import each other as `@/registry/ui-sdk/…` (mapped to `src/` by `tsconfig.json` and `vite.config.ts`), never with relative or `#` paths. shadcn rewrites `@/registry/<style>/…` to the installing project's aliases; anything else is installed as written and breaks there. App code in this repo (docs demos, `apps/web`) imports the same files as `@xmlking/ui/components/…` through this package's exports; the apps keep the `@/registry/ui-sdk` alias only so these files' own imports resolve.
@@ -38,7 +39,7 @@ tests/                          browser specs, mirroring src/
 Run from the workspace root:
 
 ```bash
-vp test                                   # browser specs (Chromium)
+vp test                                   # browser specs (Chromium), and server specs (Node)
 vp run @xmlking/ui#registry:generate      # write registry.json
 vp run @xmlking/ui#registry:validate      # fail if registry.json is stale, then shadcn validate
 REGISTRY_REF=v0.1.0 vp run @xmlking/ui#registry:generate   # pin internal deps for a release
@@ -59,7 +60,7 @@ It fails on a file no item claims, two items with one name, a relative or unpref
 2. Add `<name>` with a title and description to the suite's `suite.ts` `items`.
 3. Form fields: register it in `use-app-form.tsx`, the bundle.
 4. Add a demo in `apps/docs/src/examples/<suite>/<name>-demo.tsx` (shown by `<ComponentPreview name="<name>" />`) and a docs page in `apps/docs/src/content/docs/<suite>/`.
-5. Cover it in `tests/components/<suite>/`, then run `registry:generate`.
+5. Cover it in `tests/components/<suite>/`, then run `registry:generate`. A better-auth server plugin an item ships gets a `*.server.test.ts` spec too, on a real better-auth with the memory adapter: the browser specs' fake can't show how it drives better-auth.
 
 ## Adding a suite
 

@@ -13,7 +13,7 @@ It installs `components/auth/settings/` and needs the [`auth`](/docs/auth) item.
 
 ## Usage
 
-One route serves both tabs. `SettingsView` picks the tab from the path segment, so each tab has its own URL and the browser's back button moves between them:
+One route serves every tab: Account and Security, and any tabs plugins add, like Organization or Billing. `SettingsView` picks the tab from the path segment, so each tab has its own URL and the browser's back button moves between them:
 
 ```tsx title="src/routes/settings/$tab.tsx"
 import { createFileRoute } from "@tanstack/react-router";

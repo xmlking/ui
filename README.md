@@ -7,11 +7,11 @@ bunx shadcn@latest add xmlking/ui/form-fields          # the whole form suite
 bunx shadcn@latest add xmlking/ui/text-field#v0.1.0    # one item, pinned to a release
 ```
 
-| Suite | Installs to        | What's in it                                                                             |
-| ----- | ------------------ | ---------------------------------------------------------------------------------------- |
-| form  | `components/form/` | 20 TanStack Form fields, `useAppForm`, form components                                   |
-| sumo  | `components/sumo/` | Primitives the ui-sdk styles don't ship: rating, segmented control, file upload, toaster |
-| auth  | `components/auth/` | Better Auth sign in, sign up, password reset, user menu and settings, on `lib/auth/`     |
+| Suite | Installs to        | What's in it                                                                                                                                                  |
+| ----- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| form  | `components/form/` | 20 TanStack Form fields, `useAppForm`, form components                                                                                                        |
+| sumo  | `components/sumo/` | Primitives the ui-sdk styles don't ship: rating, segmented control, file upload, toaster                                                                      |
+| auth  | `components/auth/` | Better Auth views, user menu and settings, with 17 plugins: passkeys, two-factor, organizations, admin, API keys, billing, AI agents and more, on `lib/auth/` |
 
 ## Repository
 
@@ -30,7 +30,7 @@ A Vite+ monorepo on bun. Run everything from the root:
 vp install                               # install dependencies
 vp run dev                               # docs at http://localhost:4321
 vp run web#dev                           # web app at http://localhost:3000
-vp test                                  # browser specs (Chromium)
+vp test                                  # browser specs (Chromium), and server plugin specs (Node)
 vp check                                 # format, lint, typecheck
 vp run @xmlking/ui#registry:generate     # rewrite registry.json after changing a suite
 vp run ready                             # all checks, the registry check and both app builds

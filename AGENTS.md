@@ -39,6 +39,7 @@ release. Add a tool name to select part of the graph. For example, run
 - Assume apps run the React Compiler: no `useMemo`, `useCallback` or `memo` for performance; write plain components and hooks, and keep them pure so the compiler can memoize them.
 - Suite components must not hard-code one style's sizing: build on the project's own shadcn components (`toggleVariants`, `Button`) and theme tokens, so they fit every `ui-sdk-*` style.
 - Components need a browser spec in `packages/ui/tests/`, mirroring `src/`. For bug fixes, write the failing spec first.
+- A better-auth server plugin an item ships (in `src/lib/<suite>/`) also needs a `*.server.test.ts` spec, which runs in Node on a real better-auth with the memory adapter: the browser specs' fake can't show how it drives better-auth.
 - The package manager is bun. Run `vp` from the root, using `package#task` selectors.
 - Don't commit or push unless asked. Conventional Commits: `feat(scope):`, `fix(scope):`, `docs:`, `chore:`.
 

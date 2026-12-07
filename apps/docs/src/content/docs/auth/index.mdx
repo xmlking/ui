@@ -3,7 +3,12 @@ title: Auth
 description: Better Auth sign-in, sign-up and account settings on TanStack Query, Form and Router.
 ---
 
-The auth suite is a UI for [Better Auth](https://better-auth.com), built for TanStack apps: server state goes through TanStack Query, forms through the [form suite](/docs/form), and navigation through TanStack Router. Each sign-in method beyond email and password is a plugin with its own registry item: [magic link](/docs/auth/magic-link), [email OTP](/docs/auth/email-otp), [username](/docs/auth/username), [passkey](/docs/auth/passkey) and [two-factor](/docs/auth/two-factor).
+The auth suite is a UI for [Better Auth](https://better-auth.com), built for TanStack apps: server state goes through TanStack Query, forms through the [form suite](/docs/form), and navigation through TanStack Router. Everything beyond email and password is a plugin, each its own registry item, matching a better-auth plugin:
+
+- **Signing in**: [magic link](/docs/auth/magic-link), [email OTP](/docs/auth/email-otp), [username](/docs/auth/username), [passkey](/docs/auth/passkey), [two-factor](/docs/auth/two-factor), [anonymous](/docs/auth/anonymous) guests, [multi-session](/docs/auth/multi-session) and the [last login method](/docs/auth/last-login-method) badge.
+- **Teams and admins**: [organizations](/docs/auth/organization) with teams and custom roles, [admin](/docs/auth/admin) user management, and [admin organization](/docs/auth/admin-organization) management.
+- **Apps and devices**: [API keys](/docs/auth/api-key), [device authorization](/docs/auth/device-authorization) for TVs and CLIs, and [agent auth](/docs/auth/agent-auth) for AI agents.
+- **Billing**: Stripe subscriptions, with [billing](/docs/auth/billing).
 
 The `auth` item has the views, [sign in](/docs/auth/sign-in), [sign up](/docs/auth/sign-up), [password reset](/docs/auth/password-reset), email verification, sign out and the [user menu](/docs/auth/user-button), and the layer they share: the provider, query hooks, errors and text. [Settings](/docs/auth/settings) is its own item, `auth-settings`, and so are the [emails](/docs/auth/emails) the server sends, `auth-emails`.
 
@@ -55,6 +60,7 @@ function RootComponent() {
 | `deleteUser`       | `false`       | A delete-account card; match `user.deleteUser.enabled`                                                   |
 | `avatar`           | data URLs     | `{ upload, delete, size }` for the avatar card, or `false` to hide it                                    |
 | `theme`            |               | `{ theme, setTheme }` from your theme provider, for Appearance and the menu                              |
+| `captcha`          |               | `{ widget, header? }` for better-auth's captcha plugin, see [Captcha](/docs/auth/sign-in#captcha)        |
 | `localization`     | English       | Text overrides, see below                                                                                |
 | `toaster`          | `true`        | Renders a `Toaster`; pass `false` if your app renders its own                                            |
 
@@ -157,3 +163,24 @@ All text is English by default. Override any string through `localization`, by n
   }}
 >
 ```
+
+## Writing a plugin
+
+A plugin is an object from `defineAuthPlugin({ id, ... })`, passed in `plugins`. Make it once, at module scope: its views and cards are components, and remaking them remounts them. Every field is optional:
+
+| Field                   | What it adds                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------- |
+| `signInMethods`         | Buttons under the sign-in form, like "Sign in with a passkey"                                     |
+| `views`                 | Auth views by path segment, like `magic-link`, rendered by `<AuthView>`                           |
+| `afterSignIn`           | Looks at a password sign in's answer and names the view to continue in, like `two-factor`         |
+| `reauthenticateMethods` | Other ways to confirm it's the user before a sensitive change, under the password                 |
+| `settings`              | Cards on a settings tab, after the built-in ones; with `replaces`, in place of one                |
+| `settingsTabs`          | Tabs of its own, `{ id, label, when? }`; `when(user)` shows a tab only to some users, like admins |
+| `organizationCards`     | Cards on the organization plugin's Organization tab, given the active `organizationId`            |
+| `adminSections`         | Pages of the admin plugin's Admin tab, after Users, as sub-tabs at `?section=`                    |
+| `userButtonBadges`      | Counts on the user button's avatar, like pending invitations                                      |
+| `userMenuNotices`       | Menu items that need attention, right after Settings, like an invitation or Stop impersonating    |
+| `userMenuItems`         | Other menu items, like an account or organization switcher                                        |
+| `lastUsedMethod`        | The sign-in method this device used last, for the "Last used" badge                               |
+
+The factory takes the better-auth client, typed by a structural contract like `PasskeyClient`, so a client without the matching client plugin is a type error. Text goes through `useLocalization("<namespace>", defaults)`, so apps can override it like the built-in text.

@@ -100,6 +100,12 @@ const files = [
   ["src/routes/__root.tsx", "AuthProvider, and the header with its Auth link"],
   ["src/routes/auth/$view.tsx", "every auth view, from one route"],
   ["src/features/device/device-sign-in.tsx", "a pretend TV, for device sign in"],
+  [
+    "src/features/agent/pretend-agent.tsx",
+    "a pretend AI agent, registering with a signed host key",
+  ],
+  ["src/features/captcha/turnstile.tsx", "Cloudflare Turnstile, without a package"],
+  ["src/routes/[.]well-known/agent-configuration.ts", "Agent Auth's discovery document"],
   ["src/routes/settings/$tab.tsx", "settings, guarded on the server"],
   ["src/routes/api/auth/$.ts", "better-auth's endpoints"],
 ] as const;
