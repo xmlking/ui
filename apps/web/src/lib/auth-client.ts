@@ -2,6 +2,8 @@ import { apiKeyClient } from "@better-auth/api-key/client";
 import { passkeyClient } from "@better-auth/passkey/client";
 import { apiKeyPlugin } from "@xmlking/ui/components/auth/api-key/api-key";
 import { adminPlugin } from "@xmlking/ui/components/auth/admin/admin";
+import { adminOrganizationPlugin } from "@xmlking/ui/components/auth/admin/admin-organizations";
+import { adminOrganizationClient } from "@xmlking/ui/lib/auth/admin-organization-client-plugin";
 import { deviceAuthorizationPlugin } from "@xmlking/ui/components/auth/device-authorization/device-authorization";
 import { anonymousPlugin } from "@xmlking/ui/components/auth/anonymous/anonymous";
 import { emailOtpPlugin } from "@xmlking/ui/components/auth/email-otp/email-otp";
@@ -25,6 +27,7 @@ import {
   usernameClient,
 } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
+import type { User } from "@xmlking/ui/lib/auth/auth-client";
 
 export const authClient = createAuthClient({
   plugins: [
@@ -39,6 +42,7 @@ export const authClient = createAuthClient({
     organizationClient({ teams: { enabled: true }, dynamicAccessControl: { enabled: true } }),
     apiKeyClient(),
     adminClient(),
+    adminOrganizationClient(),
     deviceAuthorizationClient(),
   ],
 });
@@ -54,8 +58,15 @@ export const authPlugins = [
   anonymousPlugin(authClient),
   multiSessionPlugin(authClient),
   lastLoginMethodPlugin(authClient),
-  organizationPlugin(authClient, { teams: true, roles: true }),
+  organizationPlugin(authClient, {
+    teams: true,
+    roles: true,
+    // Like the server's allowUserToCreateOrganization: only admins.
+    canCreate: (user: User & { role?: string | null }) =>
+      (user.role ?? "").split(",").includes("admin"),
+  }),
   apiKeyPlugin(authClient, { organization: true }),
   adminPlugin(authClient),
+  adminOrganizationPlugin(authClient),
   deviceAuthorizationPlugin(authClient),
 ];

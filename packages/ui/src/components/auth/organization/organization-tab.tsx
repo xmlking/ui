@@ -791,11 +791,14 @@ export function OrganizationDangerCard({ client, organization }: Props) {
 }
 
 /** Without an active organization, a pointer to the Organizations tab. */
-export function NoActiveOrganization() {
+export function NoActiveOrganization({ canCreate = true }: { canCreate?: boolean }) {
   const text = useOrganizationText();
   const paths = useAuthPaths();
   return (
-    <SettingsCard description={text.noActive} title={text.noActiveTitle}>
+    <SettingsCard
+      description={canCreate ? text.noActive : text.noActiveNoCreate}
+      title={text.noActiveTitle}
+    >
       <RouterLink
         className={buttonVariants({ variant: "outline" })}
         href={paths.settingsTab(ORGANIZATIONS_TAB)}
@@ -815,9 +818,12 @@ export function OrganizationSettings({
   roles,
   teamsClient,
   extra,
+  canCreate = true,
 }: {
   client: OrganizationClient;
   roles: string[];
+  /** Whether this user may create organizations, for the hint without an active one. */
+  canCreate?: boolean;
   /** With teams on: invitations can put the invitee in a team. */
   teamsClient?: OrganizationTeamsClient;
   extra?: (organization: FullOrganization) => React.ReactNode;
@@ -830,9 +836,9 @@ export function OrganizationSettings({
       unwrap(teamsClient!.organization.listTeams({ query: { organizationId: activeId! } })),
     enabled: Boolean(teamsClient && activeId),
   }).data;
-  if (!activeId) return <NoActiveOrganization />;
+  if (!activeId) return <NoActiveOrganization canCreate={canCreate} />;
   if (organization.isPending) return <Skeleton className="h-64" />;
-  if (!organization.data) return <NoActiveOrganization />;
+  if (!organization.data) return <NoActiveOrganization canCreate={canCreate} />;
   const props = { client, organization: organization.data };
   return (
     <>

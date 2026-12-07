@@ -143,6 +143,13 @@ export default defineSuite({
         "Users, for better-auth's admin plugin: an Admin settings tab for admins only, with every user in a searchable, paged table to create them, change roles, set passwords, sign them out everywhere, ban (for a while or until lifted), impersonate and delete them, plus an impersonation banner and a Stop impersonating menu item.",
       files: ["admin/admin.tsx", "admin/admin-users.tsx", "admin/admin-client.ts"],
     },
+    "auth-admin-organization": {
+      title: "Auth Admin Organization",
+      description:
+        "Every organization, for admins: an Organizations page on the Admin tab, next to Users, to list and search them all, create one for an owner by email without joining it, edit its name, slug and logo, and delete it after typing its name. Ships the adminOrganization() better-auth server plugin and its client.",
+      files: ["admin/admin-organizations.tsx", "admin/admin-organizations-client.ts"],
+      lib: ["admin-organization-plugin.ts", "admin-organization-client-plugin.ts"],
+    },
     "auth-device-authorization": {
       title: "Auth Device Authorization",
       description:

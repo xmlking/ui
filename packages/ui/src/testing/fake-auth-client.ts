@@ -25,6 +25,7 @@ import {
 } from "@/registry/ui-sdk/testing/fake-organization";
 import { createFakeApiKey, type FakeApiKeySeed } from "@/registry/ui-sdk/testing/fake-api-key";
 import { createFakeAdmin } from "@/registry/ui-sdk/testing/fake-admin";
+import type { AdminOrganizationClient } from "@/registry/ui-sdk/components/auth/admin/admin-organizations-client";
 import { createFakeDevice, type FakeDeviceSeed } from "@/registry/ui-sdk/testing/fake-device";
 import type { DeviceAuthorizationClient } from "@/registry/ui-sdk/components/auth/device-authorization/device-authorization-client";
 import type {
@@ -113,6 +114,8 @@ export type FakeAuthOptions = {
   apiKeys?: FakeApiKeySeed[];
   /** Devices waiting for their code to be entered, for device authorization. */
   devices?: FakeDeviceSeed[];
+  /** Only admins create organizations, like `allowUserToCreateOrganization`. */
+  onlyAdminsCreateOrganizations?: boolean;
 };
 
 type WithFetchOptions = { fetchOptions?: { headers?: Record<string, string> } };
@@ -153,6 +156,7 @@ export function createFakeAuthClient({
   activeOrganization,
   apiKeys: apiKeySeeds,
   devices: deviceSeeds,
+  onlyAdminsCreateOrganizations = false,
 }: FakeAuthOptions = {}) {
   const users = new Map<string, StoredUser>();
   const sessions: Session[] = [];
@@ -378,6 +382,12 @@ export function createFakeAuthClient({
       userByEmail: (email) => users.get(email)?.user,
       userById: (userId) => [...users.values()].find(({ user }) => user.id === userId)?.user,
       sendInvitation: (to, invitationId) => send(to, "organization-invitation", invitationId),
+      clearActiveOrganization: (organizationId) => {
+        for (const session of sessions as (Session & { activeOrganizationId?: string | null })[]) {
+          if (session.activeOrganizationId === organizationId) session.activeOrganizationId = null;
+        }
+      },
+      onlyAdminsCreate: onlyAdminsCreateOrganizations,
     },
     organizationSeeds,
   );
@@ -739,6 +749,7 @@ export function createFakeAuthClient({
     },
     getLastUsedLoginMethod: () => lastMethod,
     organization: organization.api,
+    adminOrganization: organization.adminApi,
     apiKey: apiKey.api,
     admin,
     device: device.device,
@@ -857,6 +868,7 @@ export function createFakeAuthClient({
     TwoFactorClient &
     ApiKeyClient &
     AdminClient &
+    AdminOrganizationClient &
     DeviceAuthorizationClient;
 
   /** Uses up the latest `kind` code mailed to `email`, if it's `otp`. */

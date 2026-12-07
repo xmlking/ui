@@ -49,6 +49,8 @@ export const organizationText = {
 
   noActiveTitle: "No organization selected",
   noActive: "Choose an organization in the menu, or create one.",
+  noActiveNoCreate: "Choose an organization in the menu, or ask an admin to add you to one.",
+  listEmptyNoCreate: "You're not in any organization yet. An admin can add you to one.",
   goToOrganizations: "Your organizations",
 
   profileTitle: "Organization",

@@ -12,13 +12,27 @@ export default defineConfig({
     alias: { "@/registry/ui-sdk": fileURLToPath(new URL("./src", import.meta.url)) },
   },
   test: {
-    include: ["tests/**/*.test.{ts,tsx}"],
-    browser: {
-      enabled: true,
-      headless: true,
-      provider: playwright(),
-      instances: [{ browser: "chromium" }],
-    },
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "browser",
+          include: ["tests/**/*.test.{ts,tsx}"],
+          exclude: ["tests/**/*.server.test.ts"],
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            instances: [{ browser: "chromium" }],
+          },
+        },
+      },
+      {
+        // Server plugins, against a real better-auth in memory.
+        extends: true,
+        test: { name: "server", include: ["tests/**/*.server.test.ts"], environment: "node" },
+      },
+    ],
   },
   run: {
     tasks: {

@@ -20,6 +20,7 @@
     "organization",
     "api-key",
     "admin",
+    "admin-organization",
     "device-authorization"
   ]
 }

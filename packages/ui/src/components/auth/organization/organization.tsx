@@ -53,6 +53,7 @@ import {
 } from "@/registry/ui-sdk/components/auth/organization/organizations-tab";
 import { AvatarCount } from "@/registry/ui-sdk/components/auth/user-button";
 import { unwrap } from "@/registry/ui-sdk/lib/auth/errors";
+import type { User } from "@/registry/ui-sdk/lib/auth/auth-client";
 import { useAuth } from "@/registry/ui-sdk/lib/auth/auth-provider";
 import { format } from "@/registry/ui-sdk/lib/auth/localization";
 import { useAuthPaths, useSearchParam } from "@/registry/ui-sdk/lib/auth/paths";
@@ -88,7 +89,13 @@ function InvitationsMenuItem({ client }: { client: OrganizationClient }) {
 }
 
 /** The Organization submenu of the UserButton: switch, or go to its settings or create one. */
-function OrganizationSwitcher({ client }: { client: OrganizationClient }) {
+function OrganizationSwitcher({
+  client,
+  canCreate,
+}: {
+  client: OrganizationClient;
+  canCreate: boolean;
+}) {
   const text = useOrganizationText();
   const paths = useAuthPaths();
   const activeId = useActiveOrganizationId();
@@ -143,12 +150,14 @@ function OrganizationSwitcher({ client }: { client: OrganizationClient }) {
             {text.settings}
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem
-          render={<RouterLink href={`${paths.settingsTab(ORGANIZATIONS_TAB)}?create`} />}
-        >
-          <PlusIcon aria-hidden="true" />
-          {text.create}
-        </DropdownMenuItem>
+        {canCreate && (
+          <DropdownMenuItem
+            render={<RouterLink href={`${paths.settingsTab(ORGANIZATIONS_TAB)}?create`} />}
+          >
+            <PlusIcon aria-hidden="true" />
+            {text.create}
+          </DropdownMenuItem>
+        )}
       </DropdownMenuSubContent>
     </DropdownMenuSub>
   );
@@ -262,6 +271,11 @@ export type OrganizationOptions = {
   roles?: boolean;
   /** Your access control's statements, when they aren't better-auth's defaults. */
   statements?: Permissions;
+  /**
+   * Who may create organizations, like the server's `allowUserToCreateOrganization`; the rest
+   * don't see Create organization. Everyone, by default.
+   */
+  canCreate?: (user: User) => boolean;
 };
 
 type ClientFor<O extends OrganizationOptions> = OrganizationClient &
@@ -283,8 +297,14 @@ export function organizationPlugin<const O extends OrganizationOptions = object>
   const teams = options.teams ? (client as unknown as OrganizationTeamsClient) : undefined;
   const roles = options.roles ? (client as unknown as OrganizationRolesClient) : undefined;
 
+  function useCanCreate() {
+    const user = useSession().data?.user;
+    return Boolean(user) && (options.canCreate?.(user!) ?? true);
+  }
+
   function OrganizationTab() {
     const roleNames = useRoleNames(roles);
+    const canCreate = useCanCreate();
     const { plugins } = useAuth();
     const cards = plugins.flatMap((plugin) =>
       (plugin.organizationCards ?? []).map((Card, index) => ({
@@ -294,6 +314,7 @@ export function organizationPlugin<const O extends OrganizationOptions = object>
     );
     return (
       <OrganizationSettings
+        canCreate={canCreate}
         client={client}
         teamsClient={teams}
         extra={(organization): React.ReactNode => (
@@ -331,12 +352,19 @@ export function organizationPlugin<const O extends OrganizationOptions = object>
     settings: [
       { tab: ORGANIZATION_TAB, component: OrganizationTab },
       { tab: ORGANIZATIONS_TAB, component: () => <ReceivedInvitationsCard client={client} /> },
-      { tab: ORGANIZATIONS_TAB, component: () => <OrganizationsCard client={client} /> },
+      {
+        tab: ORGANIZATIONS_TAB,
+        component: function Organizations() {
+          return <OrganizationsCard canCreate={useCanCreate()} client={client} />;
+        },
+      },
     ],
     userButtonBadges: [() => <InvitationsCount client={client} />],
     userMenuNotices: [() => <InvitationsMenuItem client={client} />],
     userMenuItems: [
-      () => <OrganizationSwitcher client={client} />,
+      function Switcher() {
+        return <OrganizationSwitcher canCreate={useCanCreate()} client={client} />;
+      },
       ...(teams ? [() => <TeamSwitcher client={teams} />] : []),
     ],
     views: {

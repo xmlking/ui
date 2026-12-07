@@ -1,0 +1,68 @@
+---
+title: Admin Organization
+description: Let admins list, create, edit and delete every organization, without joining them.
+---
+
+<ComponentPreview name="admin-organization" />
+
+## Installation
+
+<InstallCommand items="auth-admin-organization" />
+
+It needs the [admin](/docs/auth/admin) and [organization](/docs/auth/organization) items. better-auth has no admin endpoints for organizations, so this item ships a small server plugin, `adminOrganization()`, with its client, `adminOrganizationClient()`.
+
+## Setup
+
+On the server, add `adminOrganization()` after `admin()` and `organization()`. To let only admins create organizations, as an admin tool usually means, set `allowUserToCreateOrganization` too:
+
+```ts title="src/lib/auth.ts"
+import { admin, organization } from "better-auth/plugins";
+import { adminOrganization } from "@/lib/auth/admin-organization-plugin";
+
+const isAdmin = (user: Record<string, unknown>) =>
+  String(user.role ?? "")
+    .split(",")
+    .includes("admin");
+
+betterAuth({
+  plugins: [admin(), organization({ allowUserToCreateOrganization: isAdmin }), adminOrganization()],
+});
+```
+
+On the client, add `adminOrganizationClient()` and the plugin, and tell the organization plugin who may create organizations, so the rest don't see Create organization:
+
+```ts title="src/lib/auth-client.ts"
+import { adminOrganizationClient } from "@/lib/auth/admin-organization-client-plugin";
+import { adminOrganizationPlugin } from "@/components/auth/admin/admin-organizations";
+
+export const authClient = createAuthClient({
+  plugins: [adminClient(), organizationClient(), adminOrganizationClient()],
+});
+export const authPlugins = [
+  organizationPlugin(authClient, {
+    canCreate: (user: User & { role?: string | null }) => user.role === "admin",
+  }),
+  adminPlugin(authClient),
+  adminOrganizationPlugin(authClient),
+];
+```
+
+## Behavior
+
+- **Settings, Admin** gets sub-tabs, **Users** and **Organizations**, at `?section=organizations`. Other plugins can add pages there too, with `adminSections`.
+- **Organizations** lists every organization, members or not, a page at a time, newest first, searched by name, with how many members each has.
+- **Create organization** takes a name, a slug that follows it, an optional logo URL and the owner's email. That account becomes the owner; the admin isn't added. It runs the organization plugin's own create, as a server action, so its hooks, limits and default team apply. The owner must have an account already.
+- **Edit** changes the name, slug and logo. An empty logo field keeps the current logo, often an uploaded image; **Remove the logo** clears it.
+- **Delete** asks you to type the organization's name. It deletes the organization, its members and invitations, and teams and roles with them, runs `beforeDeleteOrganization` and `afterDeleteOrganization` with the admin as the user, and leaves no session with it active.
+- Who's an admin follows the admin plugin: a role in `adminRoles` (`["admin"]`), or an id in `adminUserIds`. Pass `adminOrganization({ isAdmin })` to decide yourself. Everyone else gets `YOU_ARE_NOT_AN_ADMIN`.
+
+## Server endpoints
+
+| Endpoint                          | Client                              | Does                                                                 |
+| --------------------------------- | ----------------------------------- | -------------------------------------------------------------------- |
+| `GET /admin-organization/list`    | `adminOrganization.list({ query })` | `searchValue`, `limit`, `offset`; answers `{ organizations, total }` |
+| `POST /admin-organization/create` | `adminOrganization.create()`        | `name`, `slug`, `logo?`, `ownerEmail`                                |
+| `POST /admin-organization/update` | `adminOrganization.update()`        | `organizationId`, `data: { name?, slug?, logo? }`                    |
+| `POST /admin-organization/delete` | `adminOrganization.delete()`        | `organizationId`                                                     |
+
+Text is in the `adminOrganizations` namespace.

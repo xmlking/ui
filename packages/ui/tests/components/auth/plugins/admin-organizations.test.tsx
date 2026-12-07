@@ -1,0 +1,159 @@
+import { describe, expect, it } from "vite-plus/test";
+import { page } from "vite-plus/test/browser/context";
+
+import { adminPlugin } from "@/registry/ui-sdk/components/auth/admin/admin";
+import { adminOrganizationPlugin } from "@/registry/ui-sdk/components/auth/admin/admin-organizations";
+import { organizationPlugin } from "@/registry/ui-sdk/components/auth/organization/organization";
+import { UserButton } from "@/registry/ui-sdk/components/auth/user-button";
+import type { User } from "@/registry/ui-sdk/lib/auth/auth-client";
+import { createFakeAuthClient } from "@/registry/ui-sdk/testing/fake-auth-client";
+
+import { renderWithAuth } from "../../../auth-harness";
+
+const ada = {
+  name: "Ada Lovelace",
+  email: "ada@example.com",
+  password: "analytical-engine",
+  role: "admin",
+};
+const grace = { name: "Grace Hopper", email: "grace@example.com", password: "compiler-1952" };
+const toasts = () => page.getByRole("region", { name: "Notifications" });
+const dialog = () => page.getByRole("dialog");
+const confirmDialog = () => page.getByRole("alertdialog");
+const table = () => page.getByRole("table", { name: "Organizations" });
+const row = (name: string) => table().getByRole("row").filter({ hasText: name });
+
+// Ada, the admin, isn't in either organization.
+const fakeWith = (extra: object = {}) =>
+  createFakeAuthClient({
+    users: [ada, grace],
+    signedInAs: ada.email,
+    organizations: [
+      {
+        name: "Analytical Engines",
+        slug: "engines",
+        members: [{ email: grace.email, role: "owner" }],
+      },
+      { name: "Compilers", slug: "compilers", members: [{ email: grace.email, role: "owner" }] },
+    ],
+    ...extra,
+  });
+
+const plugins = (fake: ReturnType<typeof createFakeAuthClient>) => [
+  organizationPlugin(fake),
+  adminPlugin(fake),
+  adminOrganizationPlugin(fake),
+];
+
+describe("adminOrganizationPlugin", () => {
+  it("adds an Organizations page next to Users, listing every organization", async () => {
+    const fake = fakeWith();
+    const { screen, search } = await renderWithAuth(null, {
+      path: "/settings/admin",
+      fake,
+      plugins: plugins(fake),
+    });
+    await expect.element(screen.getByRole("table", { name: "Users" })).toBeVisible();
+    // Not the settings tab of the same name: the Admin tab's own.
+    await screen
+      .getByRole("tablist", { name: "Admin" })
+      .getByRole("tab", { name: "Organizations" })
+      .click();
+    await expect.poll(search).toBe("?section=organizations");
+    await expect.element(row("Analytical Engines").getByText("engines")).toBeVisible();
+    await expect.element(row("Compilers")).toBeVisible();
+    await expect.element(row("Analytical Engines").getByRole("cell", { name: "1" })).toBeVisible();
+
+    await screen.getByRole("searchbox", { name: "Search organizations" }).fill("comp");
+    await expect.element(row("Analytical Engines")).not.toBeInTheDocument();
+    await expect.element(row("Compilers")).toBeVisible();
+  });
+
+  it("creates an organization for an owner by email, without joining it", async () => {
+    const fake = fakeWith();
+    const { screen } = await renderWithAuth(null, {
+      path: "/settings/admin?section=organizations",
+      fake,
+      plugins: plugins(fake),
+    });
+    await screen.getByRole("button", { name: "Create organization" }).click();
+    await dialog().getByLabelText("Name").fill("Difference Engines");
+    await expect.element(dialog().getByLabelText("URL slug")).toHaveValue("difference-engines");
+    await dialog().getByLabelText("Owner's email").fill("nobody@example.com");
+    await dialog().getByRole("button", { name: "Create organization" }).click();
+    await expect
+      .element(dialog().getByText("No account has that email. They need to sign up first."))
+      .toBeVisible();
+
+    await dialog().getByLabelText("Owner's email").fill(grace.email);
+    await dialog().getByRole("button", { name: "Create organization" }).click();
+    await expect
+      .element(toasts().getByText("Created Difference Engines, owned by grace@example.com."))
+      .toBeVisible();
+    await expect.element(row("Difference Engines")).toBeVisible();
+    expect(fake.membersOf("difference-engines")).toEqual([{ email: grace.email, role: "owner" }]);
+  });
+
+  it("renames an organization and changes its slug", async () => {
+    const fake = fakeWith();
+    const { screen } = await renderWithAuth(null, {
+      path: "/settings/admin?section=organizations",
+      fake,
+      plugins: plugins(fake),
+    });
+    await table().getByRole("button", { name: "Actions for Compilers" }).click();
+    await page.getByRole("menuitem", { name: "Edit" }).click();
+    await dialog().getByLabelText("URL slug").fill("engines");
+    await dialog().getByRole("button", { name: "Save" }).click();
+    await expect.element(dialog().getByText("That slug is taken. Try another.")).toBeVisible();
+    await dialog().getByLabelText("Name").fill("Compiler Works");
+    await dialog().getByLabelText("URL slug").fill("compiler-works");
+    await dialog().getByRole("button", { name: "Save" }).click();
+    await expect.element(toasts().getByText("Saved Compiler Works.")).toBeVisible();
+    await expect.element(row("Compiler Works").getByText("compiler-works")).toBeVisible();
+    expect(fake.hasOrganization("compiler-works")).toBe(true);
+    expect(screen.getByRole("dialog").query()).toBeNull();
+  });
+
+  it("deletes an organization once its name is typed", async () => {
+    const fake = fakeWith();
+    await renderWithAuth(null, {
+      path: "/settings/admin?section=organizations",
+      fake,
+      plugins: plugins(fake),
+    });
+    await table().getByRole("button", { name: "Actions for Compilers" }).click();
+    await page.getByRole("menuitem", { name: "Delete" }).click();
+    const confirm = confirmDialog().getByRole("button", { name: "Delete" });
+    await expect.element(confirm).toBeDisabled();
+    await confirmDialog().getByLabelText("Type Compilers to confirm").fill("Compilers");
+    await confirm.click();
+    await expect.element(toasts().getByText("Deleted Compilers.")).toBeVisible();
+    await expect.element(row("Compilers")).not.toBeInTheDocument();
+    expect(fake.hasOrganization("compilers")).toBe(false);
+  });
+
+  it("hides Create organization from users who can't create one", async () => {
+    const fake = fakeWith({ signedInAs: grace.email, onlyAdminsCreateOrganizations: true });
+    const isAdmin = (user: User & { role?: string | null }) => user.role === "admin";
+    const { screen } = await renderWithAuth(<UserButton />, {
+      path: "/settings/organizations?create",
+      fake,
+      plugins: [organizationPlugin(fake, { canCreate: isAdmin })],
+    });
+    await expect.element(screen.getByRole("heading", { name: "Your organizations" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Create an organization" }).query()).toBeNull();
+    expect(page.getByRole("dialog").query()).toBeNull();
+
+    await screen.getByRole("button", { name: /^Grace Hopper/ }).click();
+    await page.getByRole("menuitem", { name: /Organization/ }).click();
+    await expect.element(page.getByRole("menuitemradio", { name: /Compilers/ })).toBeVisible();
+    expect(page.getByRole("menuitem", { name: "Create an organization" }).query()).toBeNull();
+  });
+
+  it("refuses non-admins on the server too", async () => {
+    const fake = fakeWith({ signedInAs: grace.email });
+    const list = await fake.adminOrganization.list({ query: {} });
+    expect(list.error?.code).toBe("YOU_ARE_NOT_AN_ADMIN");
+  });
+});

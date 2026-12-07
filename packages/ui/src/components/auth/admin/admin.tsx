@@ -1,10 +1,14 @@
 import { useNavigate } from "@tanstack/react-router";
+import type * as React from "react";
 import { cn } from "cn";
 import { VenetianMaskIcon } from "lucide-react";
 
 import { Button } from "@/registry/ui-sdk/components/ui/button";
 import { DropdownMenuItem } from "@/registry/ui-sdk/components/ui/dropdown-menu";
 import { Spinner } from "@/registry/ui-sdk/components/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/registry/ui-sdk/components/ui/tabs";
+
+import { RouterLink } from "@/registry/ui-sdk/components/auth/auth-card";
 
 import type {
   AdminClient,
@@ -18,7 +22,8 @@ import {
 } from "@/registry/ui-sdk/components/auth/admin/admin-users";
 import type { User } from "@/registry/ui-sdk/lib/auth/auth-client";
 import { format } from "@/registry/ui-sdk/lib/auth/localization";
-import { useAuthPaths } from "@/registry/ui-sdk/lib/auth/paths";
+import { useAuth } from "@/registry/ui-sdk/lib/auth/auth-provider";
+import { useAuthPaths, useSearchParam } from "@/registry/ui-sdk/lib/auth/paths";
 import { defineAuthPlugin } from "@/registry/ui-sdk/lib/auth/plugin";
 import { useAuthMutation, useSession } from "@/registry/ui-sdk/lib/auth/queries";
 
@@ -106,6 +111,43 @@ function TabLabel() {
   return useAdminText().tab;
 }
 
+const USERS = "users";
+
+/** Users, and the pages other plugins add, like every organization, as sub-tabs. */
+function AdminTab({ users }: { users: React.ReactNode }) {
+  const { plugins } = useAuth();
+  const text = useAdminText();
+  const paths = useAuthPaths();
+  const sections = plugins.flatMap((plugin) => plugin.adminSections ?? []);
+  const wanted = useSearchParam("section") ?? USERS;
+  if (sections.length === 0) return users;
+  const current = sections.some(({ id }) => id === wanted) ? wanted : USERS;
+  const href = (id: string) =>
+    id === USERS ? paths.settingsTab(ADMIN_TAB) : `${paths.settingsTab(ADMIN_TAB)}?section=${id}`;
+  return (
+    <Tabs value={current}>
+      <TabsList aria-label={text.tab} variant="line">
+        <TabsTrigger render={<RouterLink href={href(USERS)} />} value={USERS}>
+          {text.title}
+        </TabsTrigger>
+        {sections.map(({ id, label }) => (
+          <TabsTrigger key={id} render={<RouterLink href={href(id)} />} value={id}>
+            {label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      <TabsContent className="mt-4" value={USERS}>
+        {users}
+      </TabsContent>
+      {sections.map(({ id, component: Section }) => (
+        <TabsContent className="mt-4" key={id} value={id}>
+          <Section />
+        </TabsContent>
+      ))}
+    </Tabs>
+  );
+}
+
 export type AdminPluginOptions = AdminOptions & {
   /** The server's `adminUserIds`: admins whatever their role. */
   adminUserIds?: string[];
@@ -138,7 +180,10 @@ export function adminPlugin(client: AdminClient, options: AdminPluginOptions = {
     id: "admin",
     settingsTabs: [{ id: ADMIN_TAB, label: <TabLabel />, when: isAdmin }],
     settings: [
-      { tab: ADMIN_TAB, component: () => <AdminUsersCard client={client} options={card} /> },
+      {
+        tab: ADMIN_TAB,
+        component: () => <AdminTab users={<AdminUsersCard client={client} options={card} />} />,
+      },
     ],
     userMenuNotices: [() => <StopImpersonatingItem client={client} options={card} />],
   });

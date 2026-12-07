@@ -39,7 +39,16 @@ type Context = {
   userById(id: string): User | undefined;
   /** Mails an invitation; its token is the invitation id. */
   sendInvitation(to: string, id: string): void;
+  /** Every session that has this organization active has none. */
+  clearActiveOrganization(organizationId: string): void;
+  /** Like `allowUserToCreateOrganization`: only admins create organizations. */
+  onlyAdminsCreate?: boolean;
 };
+
+const isAdmin = (user: User) =>
+  ((user as User & { role?: string | null }).role ?? "")
+    .split(",")
+    .some((role) => role.trim() === "admin");
 
 // better-auth's default roles, for the statements in `defaultStatements`.
 const ALL: Permissions = {
@@ -219,9 +228,92 @@ export function createFakeOrganization(context: Context, seeds: FakeOrganization
     };
   };
 
+  function removeOrganization(organization: Organization) {
+    organizations.splice(organizations.indexOf(organization), 1);
+    for (const list of [members, invitations, teams, roles] as { organizationId: string }[][]) {
+      for (const item of list.filter((one) => one.organizationId === organization.id)) {
+        list.splice(list.indexOf(item), 1);
+      }
+    }
+    context.clearActiveOrganization(organization.id);
+  }
+
+  /** Like the `adminOrganization()` server plugin: only admins, members or not. */
+  function asAdmin<T>(run: () => AuthResult<T>) {
+    return signedIn((me) => (isAdmin(me.user) ? run() : fail(403, "YOU_ARE_NOT_AN_ADMIN")));
+  }
+
+  const adminApi = {
+    list: ({ query }: { query: { searchValue?: string; limit?: number; offset?: number } }) =>
+      asAdmin(() => {
+        const term = query.searchValue?.trim().toLowerCase();
+        const all = organizations
+          .filter((org) => !term || org.name.toLowerCase().includes(term))
+          .toReversed();
+        const offset = query.offset ?? 0;
+        return ok({
+          organizations: all.slice(offset, offset + (query.limit ?? 10)).map((org) => ({
+            ...org,
+            memberCount: members.filter((m) => m.organizationId === org.id).length,
+          })),
+          total: all.length,
+        });
+      }),
+    create: ({
+      name,
+      slug,
+      logo,
+      ownerEmail,
+    }: {
+      name: string;
+      slug: string;
+      logo?: string;
+      ownerEmail: string;
+    }) =>
+      asAdmin(() => {
+        const owner = context.userByEmail(ownerEmail.toLowerCase());
+        if (!owner) return fail(400, "OWNER_NOT_FOUND");
+        if (organizations.some((org) => org.slug === slug)) {
+          return fail(400, "ORGANIZATION_ALREADY_EXISTS");
+        }
+        const organization = addOrganization(name, slug, logo || undefined);
+        addMember(organization.id, owner.id, "owner");
+        return ok({ ...organization });
+      }),
+    update: ({
+      organizationId,
+      data,
+    }: {
+      organizationId: string;
+      data: { name?: string; slug?: string; logo?: string | null };
+    }) =>
+      asAdmin(() => {
+        const organization = organizations.find((org) => org.id === organizationId);
+        if (!organization) return fail(404, "ORGANIZATION_NOT_FOUND");
+        if (
+          data.slug &&
+          organizations.some((o) => o.slug === data.slug && o.id !== organizationId)
+        ) {
+          return fail(400, "ORGANIZATION_SLUG_ALREADY_TAKEN");
+        }
+        Object.assign(organization, data);
+        return ok({ ...organization });
+      }),
+    delete: ({ organizationId }: { organizationId: string }) =>
+      asAdmin(() => {
+        const organization = organizations.find((org) => org.id === organizationId);
+        if (!organization) return fail(404, "ORGANIZATION_NOT_FOUND");
+        removeOrganization(organization);
+        return ok({ ...organization });
+      }),
+  };
+
   const api = {
     create: ({ name, slug, logo }: { name: string; slug: string; logo?: string }) =>
       signedIn((me) => {
+        if (context.onlyAdminsCreate && !isAdmin(me.user)) {
+          return fail(403, "YOU_ARE_NOT_ALLOWED_TO_CREATE_A_NEW_ORGANIZATION");
+        }
         if (organizations.some((org) => org.slug === slug)) {
           return fail(400, "ORGANIZATION_SLUG_ALREADY_TAKEN");
         }
@@ -248,15 +340,8 @@ export function createFakeOrganization(context: Context, seeds: FakeOrganization
         return ok({ ...organization });
       }),
     delete: ({ organizationId }: { organizationId: string }) =>
-      asMember(organizationId, { organization: ["delete"] }, (me, organization) => {
-        organizations.splice(organizations.indexOf(organization), 1);
-        for (const list of [members, invitations, teams, roles] as { organizationId: string }[][]) {
-          for (const item of list.filter((one) => one.organizationId === organization.id)) {
-            list.splice(list.indexOf(item), 1);
-          }
-        }
-        if (me.session.activeOrganizationId === organization.id)
-          me.session.activeOrganizationId = null;
+      asMember(organizationId, { organization: ["delete"] }, (_me, organization) => {
+        removeOrganization(organization);
         return ok({ ...organization });
       }),
     setActive: ({ organizationId }: { organizationId?: string | null }) =>
@@ -612,6 +697,7 @@ export function createFakeOrganization(context: Context, seeds: FakeOrganization
 
   return {
     api,
+    adminApi,
     /**
      * Whether a user may do this in an organization, like `hasPermission` with
      * `allowCreatorAllPermissions`, for other plugins' organization-owned things.

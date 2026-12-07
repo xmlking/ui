@@ -16,6 +16,8 @@ import { createAuthClient } from "better-auth/react";
 import { expect, test } from "vite-plus/test";
 
 import type { DeviceAuthorizationClient } from "@/registry/ui-sdk/components/auth/device-authorization/device-authorization-client";
+import type { AdminOrganizationClient } from "@/registry/ui-sdk/components/auth/admin/admin-organizations-client";
+import { adminOrganizationClient } from "@/registry/ui-sdk/lib/auth/admin-organization-client-plugin";
 import type { AdminClient } from "@/registry/ui-sdk/components/auth/admin/admin-client";
 import type { ApiKeyClient } from "@/registry/ui-sdk/components/auth/api-key/api-key-client";
 import type { AnonymousClient } from "@/registry/ui-sdk/components/auth/anonymous/anonymous-client";
@@ -66,9 +68,14 @@ test("real clients with each client plugin satisfy the plugin contracts", () => 
     baseURL,
     plugins: [deviceAuthorizationClient()],
   });
+  const adminOrganization: AdminOrganizationClient = createAuthClient({
+    baseURL,
+    plugins: [adminOrganizationClient()],
+  });
   const admin: AdminClient = createAuthClient({ baseURL, plugins: [adminClient()] });
   const apiKey: ApiKeyClient = createAuthClient({ baseURL, plugins: [apiKeyClient()] });
   expect([
+    adminOrganization,
     device,
     admin,
     apiKey,
@@ -83,7 +90,7 @@ test("real clients with each client plugin satisfy the plugin contracts", () => 
     anonymous,
     lastLoginMethod,
     multiSession,
-  ]).toHaveLength(14);
+  ]).toHaveLength(15);
 });
 
 test("the fake implements every plugin", () => {
@@ -99,6 +106,7 @@ test("the fake implements every plugin", () => {
     OrganizationRolesClient &
     ApiKeyClient &
     AdminClient &
+    AdminOrganizationClient &
     DeviceAuthorizationClient = createFakeAuthClient();
   expect(typeof fake.twoFactor.verifyTotp).toBe("function");
 });

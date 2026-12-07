@@ -62,6 +62,11 @@ export type AuthPlugin = {
    */
   organizationCards?: React.ComponentType<{ organizationId: string }>[];
   /**
+   * Pages of the admin plugin's Admin tab, after Users, like every organization. The tab shows
+   * them as sub-tabs, each at `?section=<id>`.
+   */
+  adminSections?: { id: string; label: React.ReactNode; component: React.ComponentType }[];
+  /**
    * Counts on the UserButton's avatar, like pending invitations, each a component that renders
    * an `<AvatarCount>` or nothing. They're part of the button's name for screen readers.
    */

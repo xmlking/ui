@@ -651,6 +651,7 @@
         "skeleton",
         "spinner",
         "table",
+        "tabs",
         "xmlking/ui/auth",
         "xmlking/ui/auth-settings"
       ],
@@ -669,6 +670,52 @@
           "path": "packages/ui/src/components/auth/admin/admin-client.ts",
           "type": "registry:component",
           "target": "components/auth/admin/admin-client.ts"
+        }
+      ]
+    },
+    {
+      "name": "auth-admin-organization",
+      "type": "registry:component",
+      "title": "Auth Admin Organization",
+      "description": "Every organization, for admins: an Organizations page on the Admin tab, next to Users, to list and search them all, create one for an owner by email without joining it, edit its name, slug and logo, and delete it after typing its name. Ships the adminOrganization() better-auth server plugin and its client.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "@tanstack/react-query@5.108.4",
+        "@ui-sdk/react@0.1.0-beta.23",
+        "better-auth@1.7.29",
+        "lucide-react@^1.84.0",
+        "zod@^4.6.7"
+      ],
+      "registryDependencies": [
+        "button",
+        "dropdown-menu",
+        "input",
+        "skeleton",
+        "table",
+        "xmlking/ui/auth",
+        "xmlking/ui/auth-organization",
+        "xmlking/ui/auth-settings"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/auth/admin/admin-organizations.tsx",
+          "type": "registry:component",
+          "target": "components/auth/admin/admin-organizations.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/admin/admin-organizations-client.ts",
+          "type": "registry:component",
+          "target": "components/auth/admin/admin-organizations-client.ts"
+        },
+        {
+          "path": "packages/ui/src/lib/auth/admin-organization-plugin.ts",
+          "type": "registry:lib",
+          "target": "lib/auth/admin-organization-plugin.ts"
+        },
+        {
+          "path": "packages/ui/src/lib/auth/admin-organization-client-plugin.ts",
+          "type": "registry:lib",
+          "target": "lib/auth/admin-organization-client-plugin.ts"
         }
       ]
     },

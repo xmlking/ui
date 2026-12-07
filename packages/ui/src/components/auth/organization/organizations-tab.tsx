@@ -209,13 +209,20 @@ function OrganizationRow({
 }
 
 /** The organizations the user belongs to, with the active one marked, to switch between. */
-export function OrganizationsCard({ client }: { client: OrganizationClient }) {
+export function OrganizationsCard({
+  client,
+  canCreate = true,
+}: {
+  client: OrganizationClient;
+  /** Shows Create organization, for servers that let this user create one. */
+  canCreate?: boolean;
+}) {
   const text = useOrganizationText();
   const organizations = useOrganizations(client);
   const activeId = useActiveOrganizationId();
   return (
     <SettingsCard
-      action={<CreateOrganizationDialog client={client} />}
+      action={canCreate && <CreateOrganizationDialog client={client} />}
       description={text.listDescription}
       title={text.listTitle}
     >
@@ -233,7 +240,9 @@ export function OrganizationsCard({ client }: { client: OrganizationClient }) {
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">{text.listEmpty}</p>
+        <p className="text-sm text-muted-foreground">
+          {canCreate ? text.listEmpty : text.listEmptyNoCreate}
+        </p>
       )}
     </SettingsCard>
   );
