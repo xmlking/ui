@@ -1,0 +1,52 @@
+---
+title: Admin
+description: Manage every user from an Admin settings tab, and sign in as them.
+---
+
+<ComponentPreview name="admin" />
+
+## Installation
+
+<InstallCommand items="auth-admin" />
+
+It needs the [settings](/docs/auth/settings) item for its tab.
+
+## Setup
+
+Add `admin()` from `better-auth/plugins` on the server and `adminClient()` from `better-auth/client/plugins` on the client:
+
+```ts title="src/lib/auth-client.ts"
+import { adminClient } from "better-auth/client/plugins";
+import { createAuthClient } from "better-auth/react";
+import { adminPlugin } from "@/components/auth/admin/admin";
+
+export const authClient = createAuthClient({ plugins: [adminClient()] });
+export const authPlugins = [adminPlugin(authClient)];
+```
+
+Put the banner at the top of your layout, inside `<AuthProvider>`:
+
+```tsx
+import { ImpersonationBanner } from "@/components/auth/admin/admin";
+
+<ImpersonationBanner client={authClient} />;
+```
+
+Someone has to be an admin first: set a user's `role` to `admin` in the database, or list their ids in the server's `adminUserIds` and pass the same ids to `adminPlugin(authClient, { adminUserIds })`.
+
+## Behavior
+
+- **Settings, Admin** shows only to users whose role may list users; others get "not found" there. It's checked in the browser with the client's `checkRolePermission`, so give `adminClient()` the same `ac` and `roles` as the server if you have custom ones.
+- **Users** come a page at a time from the server, newest first, searched by email or name as you type. Each shows their role, and whether they're banned and until when.
+- **Create user** makes an account with a name, email, password and role.
+- Each row's menu **changes the role**, **sets a password**, **signs them out everywhere**, **signs in as them**, **bans** them, for a few days or until lifted, with a reason, or **lifts a ban**, and **deletes** them, asking first. A ban signs them out everywhere. Admins can't ban, delete or sign in as themselves, and better-auth's default roles can't sign in as another admin.
+- **Signing in as someone** goes to `/`. While it lasts, the banner and the user menu offer **Stop impersonating**, which comes back to the Admin tab as yourself.
+
+## Options
+
+- `roles`: the roles to choose from, `["user", "admin"]` by default; add your custom ones.
+- `pageSize`: users per page, 10 by default.
+- `adminUserIds`: the server's `adminUserIds`, admins whatever their role.
+- `impersonateRedirect` and `stopImpersonatingRedirect`: where to go after starting and stopping.
+
+Text is in the `admin` namespace.

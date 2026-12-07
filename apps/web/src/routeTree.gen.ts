@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DeviceSignInRouteImport } from './routes/device-sign-in'
 import { Route as FormRouteImport } from './routes/form'
 import { Route as MailRouteImport } from './routes/mail'
 import { Route as AuthViewRouteImport } from './routes/auth/$view'
@@ -19,6 +20,11 @@ import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeviceSignInRoute = DeviceSignInRouteImport.update({
+  id: '/device-sign-in',
+  path: '/device-sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FormRoute = FormRouteImport.update({
@@ -49,6 +55,7 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/device-sign-in': typeof DeviceSignInRoute
   '/form': typeof FormRoute
   '/mail': typeof MailRoute
   '/auth/$view': typeof AuthViewRoute
@@ -57,6 +64,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/device-sign-in': typeof DeviceSignInRoute
   '/form': typeof FormRoute
   '/mail': typeof MailRoute
   '/auth/$view': typeof AuthViewRoute
@@ -66,6 +74,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/device-sign-in': typeof DeviceSignInRoute
   '/form': typeof FormRoute
   '/mail': typeof MailRoute
   '/auth/$view': typeof AuthViewRoute
@@ -75,12 +84,26 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/form' | '/mail' | '/auth/$view' | '/settings/$tab' | '/api/auth/$'
+    | '/'
+    | '/device-sign-in'
+    | '/form'
+    | '/mail'
+    | '/auth/$view'
+    | '/settings/$tab'
+    | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/form' | '/mail' | '/auth/$view' | '/settings/$tab' | '/api/auth/$'
+  to:
+    | '/'
+    | '/device-sign-in'
+    | '/form'
+    | '/mail'
+    | '/auth/$view'
+    | '/settings/$tab'
+    | '/api/auth/$'
   id:
     | '__root__'
     | '/'
+    | '/device-sign-in'
     | '/form'
     | '/mail'
     | '/auth/$view'
@@ -90,6 +113,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DeviceSignInRoute: typeof DeviceSignInRoute
   FormRoute: typeof FormRoute
   MailRoute: typeof MailRoute
   AuthViewRoute: typeof AuthViewRoute
@@ -104,6 +128,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/device-sign-in': {
+      id: '/device-sign-in'
+      path: '/device-sign-in'
+      fullPath: '/device-sign-in'
+      preLoaderRoute: typeof DeviceSignInRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/form': {
@@ -146,6 +177,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DeviceSignInRoute: DeviceSignInRoute,
   FormRoute: FormRoute,
   MailRoute: MailRoute,
   AuthViewRoute: AuthViewRoute,

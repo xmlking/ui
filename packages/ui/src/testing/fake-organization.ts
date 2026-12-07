@@ -612,6 +612,20 @@ export function createFakeOrganization(context: Context, seeds: FakeOrganization
 
   return {
     api,
+    /**
+     * Whether a user may do this in an organization, like `hasPermission` with
+     * `allowCreatorAllPermissions`, for other plugins' organization-owned things.
+     */
+    access: (userId: string, organizationId: string, permissions: Permissions) => {
+      const member = members.find(
+        (m) => m.userId === userId && m.organizationId === organizationId,
+      );
+      if (!member) return "not-member" as const;
+      const owner = member.role.split(",").some((one) => one.trim() === "owner");
+      return owner || allows(member.role, organizationId, permissions)
+        ? ("allowed" as const)
+        : ("forbidden" as const);
+    },
     /** An organization's members' emails and roles, for specs. */
     membersOf: (slug: string) => {
       const organization = organizations.find((org) => org.slug === slug);
@@ -620,6 +634,7 @@ export function createFakeOrganization(context: Context, seeds: FakeOrganization
         .map((m) => ({ email: context.userById(m.userId)?.email, role: m.role }));
     },
     hasOrganization: (slug: string) => organizations.some((org) => org.slug === slug),
+    idOf: (slug: string) => organizations.find((org) => org.slug === slug)?.id,
     /** A team's members' emails. */
     teamMembersOf: (slug: string, team: string) => {
       const organization = organizations.find((org) => org.slug === slug);

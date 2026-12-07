@@ -1,0 +1,37 @@
+---
+title: Device Authorization
+description: Sign in on a TV or a CLI by entering the code it shows.
+---
+
+<ComponentPreview name="device-authorization" />
+
+## Installation
+
+<InstallCommand items="auth-device-authorization" />
+
+## Setup
+
+Add `deviceAuthorization()` from `better-auth/plugins` on the server, with its `verificationUri` pointing at the view, and `deviceAuthorizationClient()` from `better-auth/client/plugins` on the client:
+
+```ts title="src/lib/auth.ts"
+deviceAuthorization({ verificationUri: "/auth/device" });
+```
+
+```ts title="src/lib/auth-client.ts"
+import { deviceAuthorizationClient } from "better-auth/client/plugins";
+import { createAuthClient } from "better-auth/react";
+import { deviceAuthorizationPlugin } from "@/components/auth/device-authorization/device-authorization";
+
+export const authClient = createAuthClient({ plugins: [deviceAuthorizationClient()] });
+export const authPlugins = [deviceAuthorizationPlugin(authClient)];
+```
+
+The device calls `/device/code`, shows the user code and `verification_uri`, and polls `/device/token` until it's approved.
+
+## Behavior
+
+- **`/auth/device`** asks for the code; the device's `verification_uri_complete` link, with `?user_code=`, skips that step. Signed-out visitors sign in first and come back to it.
+- The code is looked up, which claims it for the signed-in user, then the view shows it with the app's `client_id` and the scopes it asks for, to **Approve** or **Deny**.
+- A wrong, expired or used code says so, with the form to try another. The plugin's errors have no `code`, only OAuth's `error_description`; the view names them `INVALID_USER_CODE`, `EXPIRED_USER_CODE`, `DEVICE_CODE_ALREADY_PROCESSED` and `DEVICE_ACCESS_DENIED` (not `ACCESS_DENIED`, which is OAuth's, for a refused social sign in), so their text is in the `errors` namespace.
+
+Text is in the `device` namespace.

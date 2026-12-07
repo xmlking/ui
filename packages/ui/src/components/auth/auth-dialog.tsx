@@ -1,5 +1,6 @@
 import { AlertDialogClose } from "@ui-sdk/react/alert-dialog";
 import { DialogClose } from "@ui-sdk/react/dialog";
+import { cn } from "cn";
 import { CircleAlertIcon } from "lucide-react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import * as React from "react";
@@ -28,6 +29,10 @@ import { Spinner } from "@/registry/ui-sdk/components/ui/spinner";
 import { useAuth, useLocalization } from "@/registry/ui-sdk/lib/auth/auth-provider";
 import { errorMessage } from "@/registry/ui-sdk/lib/auth/errors";
 import { useSearchParam } from "@/registry/ui-sdk/lib/auth/paths";
+
+// ui-sdk dialogs render where they're placed, in the top layer: in a table cell they'd take on
+// its alignment and no-wrap.
+const PLACED_ANYWHERE = "text-start whitespace-normal";
 
 /**
  * A dialog's open state that a link can set too: it's open while the URL has `?param`, like a
@@ -70,8 +75,8 @@ export function FormDialog({
   className,
   children,
 }: {
-  /** The trigger button, like `<Button variant="outline" />`, and its text. */
-  trigger: React.ReactElement;
+  /** The trigger button, like `<Button variant="outline" />`, and its text. Leave it out to open it from elsewhere, like a menu item. */
+  trigger?: React.ReactElement;
   title: React.ReactNode;
   description?: React.ReactNode;
   open: boolean;
@@ -83,8 +88,8 @@ export function FormDialog({
   const { common } = useLocalization();
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogTrigger render={trigger} />
-      <DialogContent className={className}>
+      {trigger && <DialogTrigger render={trigger} />}
+      <DialogContent className={cn(PLACED_ANYWHERE, className)}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
@@ -110,6 +115,8 @@ export function FormDialog({
  */
 export function ConfirmDialog({
   trigger,
+  open,
+  onOpenChange,
   title,
   description,
   confirm,
@@ -119,7 +126,10 @@ export function ConfirmDialog({
   ready = true,
   children,
 }: {
-  trigger: React.ReactElement;
+  /** Leave it out, and control it with `open`, to open it from elsewhere, like a menu item. */
+  trigger?: React.ReactElement;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   title: React.ReactNode;
   description?: React.ReactNode;
   /** The confirm button's text, like "Remove". */
@@ -135,12 +145,14 @@ export function ConfirmDialog({
   const { common } = useLocalization();
   return (
     <AlertDialog
-      onOpenChange={(open, details) => {
-        if (!open && details.reason === "action") void onConfirmed?.();
+      onOpenChange={(next, details) => {
+        onOpenChange?.(next);
+        if (!next && details.reason === "action") void onConfirmed?.();
       }}
+      open={open}
     >
-      <AlertDialogTrigger render={trigger} />
-      <AlertDialogContent>
+      {trigger && <AlertDialogTrigger render={trigger} />}
+      <AlertDialogContent className={PLACED_ANYWHERE}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           {description && <AlertDialogDescription>{description}</AlertDialogDescription>}

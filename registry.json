@@ -15,7 +15,7 @@
         "@tanstack/react-router@1.170.46",
         "@ui-sdk/core@0.1.0-beta.23",
         "@ui-sdk/react@0.1.0-beta.23",
-        "better-auth@1.7.28",
+        "better-auth@1.7.29",
         "class-variance-authority@^0.7.1",
         "cn@^0.5.2",
         "lucide-react@^1.84.0"
@@ -588,6 +588,117 @@
           "path": "packages/ui/src/components/auth/organization/slug.ts",
           "type": "registry:component",
           "target": "components/auth/organization/slug.ts"
+        }
+      ]
+    },
+    {
+      "name": "auth-api-key",
+      "type": "registry:component",
+      "title": "Auth API Key",
+      "description": "API keys, for @better-auth/api-key: a settings card to create keys (the secret shown once, with copy), rename, disable and delete them, with expiry and last use, and as an option, the active organization's keys on its Organization tab.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "@tanstack/react-query@5.108.4",
+        "@ui-sdk/react@0.1.0-beta.23",
+        "lucide-react@^1.84.0"
+      ],
+      "registryDependencies": [
+        "badge",
+        "button",
+        "dialog",
+        "input",
+        "skeleton",
+        "xmlking/ui/auth",
+        "xmlking/ui/auth-settings"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/auth/api-key/api-key.tsx",
+          "type": "registry:component",
+          "target": "components/auth/api-key/api-key.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/api-key/api-keys-card.tsx",
+          "type": "registry:component",
+          "target": "components/auth/api-key/api-keys-card.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/api-key/api-key-client.ts",
+          "type": "registry:component",
+          "target": "components/auth/api-key/api-key-client.ts"
+        }
+      ]
+    },
+    {
+      "name": "auth-admin",
+      "type": "registry:component",
+      "title": "Auth Admin",
+      "description": "Users, for better-auth's admin plugin: an Admin settings tab for admins only, with every user in a searchable, paged table to create them, change roles, set passwords, sign them out everywhere, ban (for a while or until lifted), impersonate and delete them, plus an impersonation banner and a Stop impersonating menu item.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "@tanstack/react-query@5.108.4",
+        "@tanstack/react-router@1.170.46",
+        "@ui-sdk/react@0.1.0-beta.23",
+        "cn@^0.5.2",
+        "lucide-react@^1.84.0"
+      ],
+      "registryDependencies": [
+        "badge",
+        "button",
+        "dropdown-menu",
+        "input",
+        "select",
+        "skeleton",
+        "spinner",
+        "table",
+        "xmlking/ui/auth",
+        "xmlking/ui/auth-settings"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/auth/admin/admin.tsx",
+          "type": "registry:component",
+          "target": "components/auth/admin/admin.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/admin/admin-users.tsx",
+          "type": "registry:component",
+          "target": "components/auth/admin/admin-users.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/admin/admin-client.ts",
+          "type": "registry:component",
+          "target": "components/auth/admin/admin-client.ts"
+        }
+      ]
+    },
+    {
+      "name": "auth-device-authorization",
+      "type": "registry:component",
+      "title": "Auth Device Authorization",
+      "description": "Sign in on TVs and CLIs, for better-auth's device authorization plugin: a device view where the user signs in, enters the code the device shows (or follows its link), and approves or denies it.",
+      "author": "xmlking (https://github.com/xmlking)",
+      "dependencies": [
+        "@tanstack/react-query@5.108.4",
+        "@tanstack/react-router@1.170.46",
+        "lucide-react@^1.84.0"
+      ],
+      "registryDependencies": [
+        "button",
+        "skeleton",
+        "spinner",
+        "xmlking/ui/auth"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/auth/device-authorization/device-authorization.tsx",
+          "type": "registry:component",
+          "target": "components/auth/device-authorization/device-authorization.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/auth/device-authorization/device-authorization-client.ts",
+          "type": "registry:component",
+          "target": "components/auth/device-authorization/device-authorization-client.ts"
         }
       ]
     },

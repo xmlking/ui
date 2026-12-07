@@ -1,11 +1,15 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
+import { apiKey } from "@better-auth/api-key";
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import {
+  admin,
   anonymous,
+  bearer,
+  deviceAuthorization,
   emailOTP,
   lastLoginMethod,
   magicLink,
@@ -43,6 +47,15 @@ const roles = {
   admin: ac.newRole(adminAc.statements),
   member: ac.newRole(memberAc.statements),
 };
+
+// Admins by email, comma-separated, for the Admin settings tab; see .env.example.
+const adminEmails = new Set(
+  (process.env.ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean),
+);
+const isAdminEmail = (email: string) => adminEmails.has(email.toLowerCase());
 
 const github =
   process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET
@@ -88,6 +101,15 @@ export const auth = betterAuth({
   account: { accountLinking: { enabled: true } },
   databaseHooks: {
     user: {
+      create: {
+        // ADMIN_EMAILS sign up as admins, and so does the first account, so a fresh example
+        // has someone to show the Admin tab to.
+        before: async (user, context) => {
+          if (isAdminEmail(user.email)) return { data: { ...user, role: "admin" } };
+          if (!context || (await context.context.internalAdapter.countTotalUsers()) > 0) return;
+          return { data: { ...user, role: "admin" } };
+        },
+      },
       update: {
         // The old address hears about an email change. Both of better-auth's email-change
         // routes run with the signed-in session, which still has the old email.
@@ -103,6 +125,16 @@ export const auth = betterAuth({
     },
     session: {
       create: {
+        // Accounts made before their email was in ADMIN_EMAILS become admins at their next
+        // sign in. Taking an email out of the list doesn't demote anyone.
+        before: async (session, context) => {
+          if (!context || adminEmails.size === 0) return;
+          const { internalAdapter } = context.context;
+          const user = await internalAdapter.findUserById(session.userId);
+          if (!user || !isAdminEmail(user.email)) return;
+          if ((user as { role?: string | null }).role?.split(",").includes("admin")) return;
+          await internalAdapter.updateUser(user.id, { role: "admin" });
+        },
         // A new-device alert: not for the first session (the sign-up), nor a device that
         // already has one. Signing out deletes a session, so a device can count as new again.
         after: async (session, context) => {
@@ -175,6 +207,14 @@ export const auth = betterAuth({
       // better-auth names most sign ins itself; a username one needs saying.
       customResolveMethod: (ctx) => (ctx.path === "/sign-in/username" ? "username" : null),
     }),
+    // TVs and CLIs: they show a code, entered and approved at /auth/device.
+    deviceAuthorization({ verificationUri: "/auth/device" }),
+    // `Authorization: Bearer <token>` for sessions without a cookie, like a device's.
+    bearer(),
+    // Users, on the Admin settings tab: roles, bans, passwords and impersonation.
+    admin(),
+    // The user's own keys, and the organization's, on its Organization tab.
+    apiKey([{ configId: "default" }, { configId: "organization", references: "organization" }]),
     passkey({ rpID: new URL(baseURL).hostname, rpName: "xmlking/ui example", origin: baseURL }),
     // Last: lets better-auth set cookies from server functions too.
     tanstackStartCookies(),

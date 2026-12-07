@@ -10,19 +10,22 @@
     "#styles.css": "./src/styles.css"
   },
   "scripts": {
-    "dev": "vp dev --port 3000",
+    "dev": "vp dev --port 3000 --strictPort",
     "build": "vp build",
-    "preview": "vp preview --port 3000"
+    "preview": "vp preview --port 3000 --strictPort"
   },
   "dependencies": {
+    "@better-auth/api-key": "1.7.29",
+    "@better-auth/oauth-provider": "1.7.29",
     "@better-auth/passkey": "1.7.29",
+    "@better-auth/sso": "1.7.29",
     "@opencoredev/email-sdk": "3.1.0",
     "@tanstack/react-form": "1.33.6",
     "@tanstack/react-query": "5.108.4",
     "@tanstack/react-router": "1.170.46",
     "@tanstack/react-start": "1.170.0",
     "@xmlking/ui": "workspace:*",
-    "better-auth": "1.7.28",
+    "better-auth": "1.7.29",
     "cn": "^0.5.2",
     "lucide-react": "^1.84.0",
     "react": "^19.3.1",

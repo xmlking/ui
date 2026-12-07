@@ -23,6 +23,16 @@ import {
   createFakeOrganization,
   type FakeOrganizationSeed,
 } from "@/registry/ui-sdk/testing/fake-organization";
+import { createFakeApiKey, type FakeApiKeySeed } from "@/registry/ui-sdk/testing/fake-api-key";
+import { createFakeAdmin } from "@/registry/ui-sdk/testing/fake-admin";
+import { createFakeDevice, type FakeDeviceSeed } from "@/registry/ui-sdk/testing/fake-device";
+import type { DeviceAuthorizationClient } from "@/registry/ui-sdk/components/auth/device-authorization/device-authorization-client";
+import type {
+  AdminClient,
+  AdminSession,
+  AdminUser,
+} from "@/registry/ui-sdk/components/auth/admin/admin-client";
+import type { ApiKeyClient } from "@/registry/ui-sdk/components/auth/api-key/api-key-client";
 import type { TwoFactorClient } from "@/registry/ui-sdk/components/auth/two-factor/two-factor-client";
 import type { UsernameClient } from "@/registry/ui-sdk/components/auth/username/username-client";
 
@@ -46,6 +56,10 @@ export type FakeUserSeed = {
   twoFactor?: boolean;
   /** Registered passkeys, by name. */
   passkeys?: string[];
+  /** The admin plugin's role, like `"admin"`; `"user"` by default. */
+  role?: string;
+  /** Banned by an admin, so signing in fails. */
+  banned?: boolean | { reason?: string; expires?: Date };
 };
 
 /** The code the fake's "authenticator app" always shows. */
@@ -95,6 +109,10 @@ export type FakeAuthOptions = {
   organizations?: FakeOrganizationSeed[];
   /** The slug of `signedInAs`'s active organization. */
   activeOrganization?: string;
+  /** API keys, owned by a seeded user's email or an organization's slug. */
+  apiKeys?: FakeApiKeySeed[];
+  /** Devices waiting for their code to be entered, for device authorization. */
+  devices?: FakeDeviceSeed[];
 };
 
 type WithFetchOptions = { fetchOptions?: { headers?: Record<string, string> } };
@@ -102,7 +120,7 @@ type WithFetchOptions = { fetchOptions?: { headers?: Record<string, string> } };
 /** better-auth's default `session.freshAge`. */
 const FRESH_AGE_MS = 24 * 3600 * 1000;
 
-type FakeUser = User & {
+type FakeUser = AdminUser & {
   username?: string | null;
   twoFactorEnabled?: boolean;
   isAnonymous?: boolean;
@@ -133,6 +151,8 @@ export function createFakeAuthClient({
   lastLoginMethod: lastMethodSeed,
   organizations: organizationSeeds,
   activeOrganization,
+  apiKeys: apiKeySeeds,
+  devices: deviceSeeds,
 }: FakeAuthOptions = {}) {
   const users = new Map<string, StoredUser>();
   const sessions: Session[] = [];
@@ -167,6 +187,8 @@ export function createFakeAuthClient({
     username,
     twoFactor = false,
     passkeys = [],
+    role = "user",
+    banned,
   }: FakeUserSeed) {
     const user: FakeUser = {
       id: id(),
@@ -176,6 +198,10 @@ export function createFakeAuthClient({
       image: image ?? null,
       username: username ?? null,
       twoFactorEnabled: twoFactor,
+      role,
+      banned: Boolean(banned),
+      banReason: typeof banned === "object" ? (banned.reason ?? null) : null,
+      banExpires: typeof banned === "object" ? (banned.expires ?? null) : null,
       createdAt: now(),
       updatedAt: now(),
     };
@@ -232,6 +258,9 @@ export function createFakeAuthClient({
 
   /** A password sign in: a session, unless two-factor holds it back. */
   function passwordSignIn(stored: StoredUser, method: string): AuthResult<unknown> {
+    if (isBanned(stored.user)) {
+      return fail(403, "BANNED_USER", "You have been banned from this application");
+    }
     if (stored.user.twoFactorEnabled) {
       pendingTwoFactor = stored;
       pendingMethod = method;
@@ -242,6 +271,21 @@ export function createFakeAuthClient({
   }
 
   let pendingMethod = "email";
+
+  /** Like the admin plugin: a ban that has run out is lifted at the next sign in. */
+  function isBanned(user: FakeUser) {
+    if (!user.banned) return false;
+    if (user.banExpires && user.banExpires.getTime() < Date.now()) {
+      user.banned = false;
+      user.banReason = null;
+      user.banExpires = null;
+      return false;
+    }
+    return true;
+  }
+
+  // The admin's own session, while they impersonate someone.
+  let impersonator: Session | undefined;
 
   function verifySecondFactor(valid: (stored: StoredUser) => boolean) {
     return call(() => {
@@ -336,6 +380,52 @@ export function createFakeAuthClient({
       sendInvitation: (to, invitationId) => send(to, "organization-invitation", invitationId),
     },
     organizationSeeds,
+  );
+  const admin = createFakeAdmin({
+    call,
+    me: () => {
+      const stored = currentUser();
+      return stored && current ? { user: stored.user, session: current } : undefined;
+    },
+    users: () => [...users.values()].map(({ user }) => user),
+    createUser: (input) => addUser({ ...input, emailVerified: true }),
+    setPassword: (userId, password) => {
+      const stored = [...users.values()].find(({ user }) => user.id === userId)!;
+      if (!stored.password) stored.accounts.push(account(userId, "credential"));
+      stored.password = password;
+    },
+    removeUser: (userId) =>
+      deleteStoredUser([...users.values()].find(({ user }) => user.id === userId)!),
+    revokeSessions: (userId) => {
+      for (const session of sessions.filter((s) => s.userId === userId)) {
+        sessions.splice(sessions.indexOf(session), 1);
+      }
+      if (current?.userId === userId) current = undefined;
+    },
+    impersonate: (userId, adminId) => {
+      const stored = [...users.values()].find(({ user }) => user.id === userId)!;
+      impersonator = current;
+      current = startSession(stored.user);
+      (current as AdminSession).impersonatedBy = adminId;
+    },
+    stopImpersonating: () => {
+      if (!current || !(current as AdminSession).impersonatedBy || !impersonator) return false;
+      sessions.splice(sessions.indexOf(current), 1);
+      current = impersonator;
+      impersonator = undefined;
+      return true;
+    },
+  });
+  const device = createFakeDevice({ call, me: () => currentUser() }, deviceSeeds);
+  const apiKey = createFakeApiKey(
+    {
+      call,
+      me: () => currentUser(),
+      userByEmail: (email) => users.get(email)?.user,
+      organizationIdBySlug: organization.idOf,
+      access: organization.access,
+    },
+    apiKeySeeds,
   );
 
   if (signedInAs) {
@@ -649,6 +739,9 @@ export function createFakeAuthClient({
     },
     getLastUsedLoginMethod: () => lastMethod,
     organization: organization.api,
+    apiKey: apiKey.api,
+    admin,
+    device: device.device,
     multiSession: {
       listDeviceSessions: () =>
         signedIn(() => {
@@ -761,7 +854,10 @@ export function createFakeAuthClient({
     EmailOTPClient &
     UsernameClient &
     PasskeyClient &
-    TwoFactorClient;
+    TwoFactorClient &
+    ApiKeyClient &
+    AdminClient &
+    DeviceAuthorizationClient;
 
   /** Uses up the latest `kind` code mailed to `email`, if it's `otp`. */
   function takeCode(email: string, kind: SentEmail["kind"], otp: string) {
@@ -804,6 +900,8 @@ export function createFakeAuthClient({
     hasOrganization: organization.hasOrganization,
     teamsOf: organization.teamsOf,
     teamMembersOf: organization.teamMembersOf,
+    keyNamesOf: apiKey.keyNamesOf,
+    deviceStatusOf: device.deviceStatusOf,
     /** Whether an account with this email exists, like after deleting it. */
     hasUser(email: string) {
       return users.has(email);

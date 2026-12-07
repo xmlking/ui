@@ -1,0 +1,50 @@
+---
+title: API Key
+description: Create, rename, disable and delete API keys, the user's own and an organization's.
+---
+
+<ComponentPreview name="api-key" />
+
+## Installation
+
+<InstallCommand items="auth-api-key" />
+
+It needs the [settings](/docs/auth/settings) item for its card, and for organization keys, the [organization](/docs/auth/organization) item. Install `@better-auth/api-key` yourself.
+
+## Setup
+
+Add `apiKey()` from `@better-auth/api-key` on the server and `apiKeyClient()` from `@better-auth/api-key/client` on the client:
+
+```ts title="src/lib/auth-client.ts"
+import { apiKeyClient } from "@better-auth/api-key/client";
+import { createAuthClient } from "better-auth/react";
+import { apiKeyPlugin } from "@/components/auth/api-key/api-key";
+
+export const authClient = createAuthClient({ plugins: [apiKeyClient()] });
+export const authPlugins = [apiKeyPlugin(authClient)];
+```
+
+For organization keys too, give the server a second configuration that references organizations, and pass `organization: true`:
+
+```ts title="src/lib/auth.ts"
+apiKey([{ configId: "default" }, { configId: "organization", references: "organization" }]);
+```
+
+```ts
+apiKeyPlugin(authClient, { organization: true });
+// Another configId: { organization: { configId: "org-keys" } }
+```
+
+## Behavior
+
+- **Settings, Security** gets an API keys card. Create asks for a name and an expiry, then shows the secret once, with a copy button: better-auth stores only its hash. Each key shows its first characters, when it expires and when it was last used, with Disabled and Expired badges.
+- **Edit** renames a key or disables it; a disabled key is refused until it's enabled again. **Delete** asks first.
+- **Settings, Organization** gets the active organization's keys, with `organization`. better-auth checks the member's role for `apiKey` permissions; the creator role (owner) has them all. The card hides itself from members who can't read the keys. To let admins manage them, add an `apiKey` statement to your access control.
+
+## Options
+
+- `expiresIn`: the expiry choices in days, `null` for never, the first one the default. Defaults to `[30, 60, 90, 365, null]`. Keep them within the server's `keyExpiration` limits, 1 to 365 days by default.
+- `configId`: the server configuration for the user's keys, when it isn't the default one.
+- `organization`: organization keys, `true` or `{ configId }`; the default `configId` is `"organization"`.
+
+Text is in the `apiKey` namespace.

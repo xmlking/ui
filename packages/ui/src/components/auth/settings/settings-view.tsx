@@ -18,7 +18,11 @@ import { UpdateNameCard } from "@/registry/ui-sdk/components/auth/settings/updat
 import type { User } from "@/registry/ui-sdk/lib/auth/auth-client";
 import { useAuth, useLocalization } from "@/registry/ui-sdk/lib/auth/auth-provider";
 import { settingsTabs, useAuthPaths } from "@/registry/ui-sdk/lib/auth/paths";
-import type { BuiltInSettingsCard, BuiltInSettingsTab } from "@/registry/ui-sdk/lib/auth/plugin";
+import type {
+  AuthPlugin,
+  BuiltInSettingsCard,
+  BuiltInSettingsTab,
+} from "@/registry/ui-sdk/lib/auth/plugin";
 import { useSession } from "@/registry/ui-sdk/lib/auth/queries";
 
 const isBuiltInTab = (tab: string): tab is BuiltInSettingsTab =>
@@ -53,11 +57,14 @@ export function SettingsView({ tab, className }: { tab: string; className?: stri
   const paths = useAuthPaths();
   const session = useSession();
 
-  const tabs = [
-    ...settingsTabs.map((id): { id: string; label: React.ReactNode } => ({ id, label: text[id] })),
+  const allTabs = [
+    ...settingsTabs.map((id): NonNullable<AuthPlugin["settingsTabs"]>[number] => ({
+      id,
+      label: text[id],
+    })),
     ...plugins.flatMap((plugin) => plugin.settingsTabs ?? []),
   ];
-  if (!tabs.some(({ id }) => id === tab)) throw notFound();
+  if (!allTabs.some(({ id }) => id === tab)) throw notFound();
   if (session.isPending) {
     return <Skeleton className={cn("h-96 w-full max-w-2xl", className)} />;
   }
@@ -67,6 +74,8 @@ export function SettingsView({ tab, className }: { tab: string; className?: stri
     const redirect = paths.settingsTab(tab);
     return <RouterRedirect href={`${paths.signIn}?${new URLSearchParams({ redirect })}`} />;
   }
+  const tabs = allTabs.filter(({ when }) => when?.(user) ?? true);
+  if (!tabs.some(({ id }) => id === tab)) throw notFound();
 
   const entries = plugins.flatMap((plugin) =>
     (plugin.settings ?? [])

@@ -9,10 +9,13 @@ import {
   FingerprintIcon,
   InboxIcon,
   KeyRoundIcon,
+  KeySquareIcon,
   LockKeyholeIcon,
   MailIcon,
   RotateCcwKeyIcon,
+  ShieldIcon,
   TextCursorInputIcon,
+  TvIcon,
   UserPlusIcon,
   UserRoundIcon,
 } from "lucide-react";
@@ -85,6 +88,27 @@ const tours: Tour[] = [
     link: { to: "/settings/$tab", params: { tab: "security" } },
   },
   {
+    title: "API keys",
+    icon: <KeySquareIcon />,
+    description: "Create a key, copied once, then rename, disable or delete it.",
+    hint: "Organization keys are on the Organization tab, for owners.",
+    link: { to: "/settings/$tab", params: { tab: "security" } },
+  },
+  {
+    title: "Admin",
+    icon: <ShieldIcon />,
+    description: "Every user: roles, bans, passwords, and signing in as them.",
+    hint: "Only for admins: add your email to ADMIN_EMAILS in .env, then sign in again.",
+    link: { to: "/settings/$tab", params: { tab: "admin" } },
+  },
+  {
+    title: "Device sign in",
+    icon: <TvIcon />,
+    description: "A pretend TV shows a code; enter it and approve the TV.",
+    hint: "Open the code's link in a new tab, or scan it with your phone.",
+    link: { to: "/device-sign-in" },
+  },
+  {
     title: "Mailbox",
     icon: <InboxIcon />,
     description: "Development only: the emails this server would have sent.",
@@ -98,6 +122,7 @@ const files = [
   ["src/lib/auth-client.ts", "the client, and the auth plugins made from it"],
   ["src/routes/__root.tsx", "AuthProvider, and the header with its Auth link"],
   ["src/routes/auth/$view.tsx", "every auth view, from one route"],
+  ["src/features/device/device-sign-in.tsx", "a pretend TV, for device sign in"],
   ["src/routes/settings/$tab.tsx", "settings, guarded on the server"],
   ["src/routes/api/auth/$.ts", "better-auth's endpoints"],
 ] as const;
@@ -173,8 +198,8 @@ export function Overview() {
         </h1>
         <p className="text-muted-foreground">
           The form suite and the auth suite, installed the way you would and wired to a real Better
-          Auth server on SQLite, with magic link, email OTP, username, passkey and two-factor.
-          Emails go to the{" "}
+          Auth server on SQLite, with magic link, email OTP, username, passkey, two-factor,
+          organizations, API keys, admin and device sign in. Emails go to the{" "}
           <Link className="underline underline-offset-4" to="/mail">
             Mailbox
           </Link>{" "}

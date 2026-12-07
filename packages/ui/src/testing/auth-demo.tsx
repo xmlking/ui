@@ -150,6 +150,7 @@ export function AuthDemo({
   fake,
   plugins,
   home,
+  header,
   ...config
 }: Partial<Omit<AuthConfig, "client" | "plugins">> & {
   path: string;
@@ -158,6 +159,8 @@ export function AuthDemo({
   home?: React.ReactNode;
   /** The plugins, made from the demo's fake client. */
   plugins?: (client: FakeAuthClient) => AuthPlugin[];
+  /** Above the address bar, like an app's banner, made from the demo's fake client. */
+  header?: (client: FakeAuthClient) => React.ReactNode;
 }) {
   const [{ queryClient, router }] = React.useState(() => {
     const client = createFakeAuthClient({ latency: 400, ...fake });
@@ -166,6 +169,7 @@ export function AuthDemo({
       component: () => (
         <DemoProvider client={client} plugins={made}>
           <div className="flex w-full max-w-2xl flex-col gap-4">
+            {header?.(client)}
             <AddressBar />
             <div className="flex justify-center">
               <Outlet />

@@ -8,6 +8,7 @@ import {
   Scripts,
   useRouterState,
 } from "@tanstack/react-router";
+import { ImpersonationBanner } from "@xmlking/ui/components/auth/admin/admin";
 import { UserButton } from "@xmlking/ui/components/auth/user-button";
 import { AuthProvider } from "@xmlking/ui/lib/auth/auth-provider";
 import { useSession } from "@xmlking/ui/lib/auth/queries";
@@ -94,6 +95,7 @@ function RootLayout() {
       plugins={authPlugins}
       socialProviders={socialProviders}
     >
+      <ImpersonationBanner client={authClient} />
       <Header />
       <Outlet />
     </AuthProvider>

@@ -1,6 +1,9 @@
+import { apiKeyClient } from "@better-auth/api-key/client";
 import { passkeyClient } from "@better-auth/passkey/client";
 import {
+  adminClient,
   anonymousClient,
+  deviceAuthorizationClient,
   emailOTPClient,
   lastLoginMethodClient,
   magicLinkClient,
@@ -12,6 +15,9 @@ import {
 import { createAuthClient } from "better-auth/react";
 import { expect, test } from "vite-plus/test";
 
+import type { DeviceAuthorizationClient } from "@/registry/ui-sdk/components/auth/device-authorization/device-authorization-client";
+import type { AdminClient } from "@/registry/ui-sdk/components/auth/admin/admin-client";
+import type { ApiKeyClient } from "@/registry/ui-sdk/components/auth/api-key/api-key-client";
 import type { AnonymousClient } from "@/registry/ui-sdk/components/auth/anonymous/anonymous-client";
 import type { LastLoginMethodClient } from "@/registry/ui-sdk/components/auth/last-login-method/last-login-method-client";
 import type { MultiSessionClient } from "@/registry/ui-sdk/components/auth/multi-session/multi-session-client";
@@ -56,7 +62,16 @@ test("real clients with each client plugin satisfy the plugin contracts", () => 
     baseURL,
     plugins: [organizationClient({ dynamicAccessControl: { enabled: true } })],
   });
+  const device: DeviceAuthorizationClient = createAuthClient({
+    baseURL,
+    plugins: [deviceAuthorizationClient()],
+  });
+  const admin: AdminClient = createAuthClient({ baseURL, plugins: [adminClient()] });
+  const apiKey: ApiKeyClient = createAuthClient({ baseURL, plugins: [apiKeyClient()] });
   expect([
+    device,
+    admin,
+    apiKey,
     organization,
     teams,
     roles,
@@ -68,7 +83,7 @@ test("real clients with each client plugin satisfy the plugin contracts", () => 
     anonymous,
     lastLoginMethod,
     multiSession,
-  ]).toHaveLength(11);
+  ]).toHaveLength(14);
 });
 
 test("the fake implements every plugin", () => {
@@ -81,6 +96,9 @@ test("the fake implements every plugin", () => {
     LastLoginMethodClient &
     MultiSessionClient &
     OrganizationTeamsClient &
-    OrganizationRolesClient = createFakeAuthClient();
+    OrganizationRolesClient &
+    ApiKeyClient &
+    AdminClient &
+    DeviceAuthorizationClient = createFakeAuthClient();
   expect(typeof fake.twoFactor.verifyTotp).toBe("function");
 });

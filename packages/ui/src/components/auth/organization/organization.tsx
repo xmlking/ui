@@ -53,6 +53,7 @@ import {
 } from "@/registry/ui-sdk/components/auth/organization/organizations-tab";
 import { AvatarCount } from "@/registry/ui-sdk/components/auth/user-button";
 import { unwrap } from "@/registry/ui-sdk/lib/auth/errors";
+import { useAuth } from "@/registry/ui-sdk/lib/auth/auth-provider";
 import { format } from "@/registry/ui-sdk/lib/auth/localization";
 import { useAuthPaths, useSearchParam } from "@/registry/ui-sdk/lib/auth/paths";
 import { defineAuthPlugin } from "@/registry/ui-sdk/lib/auth/plugin";
@@ -284,6 +285,13 @@ export function organizationPlugin<const O extends OrganizationOptions = object>
 
   function OrganizationTab() {
     const roleNames = useRoleNames(roles);
+    const { plugins } = useAuth();
+    const cards = plugins.flatMap((plugin) =>
+      (plugin.organizationCards ?? []).map((Card, index) => ({
+        Card,
+        key: `${plugin.id}:${index}`,
+      })),
+    );
     return (
       <OrganizationSettings
         client={client}
@@ -304,6 +312,9 @@ export function organizationPlugin<const O extends OrganizationOptions = object>
                 statements={options.statements}
               />
             )}
+            {cards.map(({ Card, key }) => (
+              <Card key={key} organizationId={organization.id} />
+            ))}
           </>
         )}
         roles={roleNames}

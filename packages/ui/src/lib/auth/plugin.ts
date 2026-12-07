@@ -1,5 +1,6 @@
 import type * as React from "react";
 
+import type { User } from "@/registry/ui-sdk/lib/auth/auth-client";
 import type { settingsTabs } from "@/registry/ui-sdk/lib/auth/paths";
 
 /** The built-in settings tabs. */
@@ -49,7 +50,17 @@ export type AuthPlugin = {
    * Tabs added to the settings, after Account and Security, like `organization`. `label` can be
    * an element that reads the plugin's text, so it follows `localization`.
    */
-  settingsTabs?: { id: string; label: React.ReactNode }[];
+  settingsTabs?: {
+    id: string;
+    label: React.ReactNode;
+    /** Shows the tab only to some users, like admins; the rest get "not found" there. */
+    when?: (user: User) => boolean;
+  }[];
+  /**
+   * Cards on the organization plugin's Organization tab, for the active organization, after its
+   * own cards and before leaving or deleting it, like the organization's API keys.
+   */
+  organizationCards?: React.ComponentType<{ organizationId: string }>[];
   /**
    * Counts on the UserButton's avatar, like pending invitations, each a component that renders
    * an `<AvatarCount>` or nothing. They're part of the button's name for screen readers.

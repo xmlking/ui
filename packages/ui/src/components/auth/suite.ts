@@ -131,6 +131,27 @@ export default defineSuite({
         "organization/slug.ts",
       ],
     },
+    "auth-api-key": {
+      title: "Auth API Key",
+      description:
+        "API keys, for @better-auth/api-key: a settings card to create keys (the secret shown once, with copy), rename, disable and delete them, with expiry and last use, and as an option, the active organization's keys on its Organization tab.",
+      files: ["api-key/api-key.tsx", "api-key/api-keys-card.tsx", "api-key/api-key-client.ts"],
+    },
+    "auth-admin": {
+      title: "Auth Admin",
+      description:
+        "Users, for better-auth's admin plugin: an Admin settings tab for admins only, with every user in a searchable, paged table to create them, change roles, set passwords, sign them out everywhere, ban (for a while or until lifted), impersonate and delete them, plus an impersonation banner and a Stop impersonating menu item.",
+      files: ["admin/admin.tsx", "admin/admin-users.tsx", "admin/admin-client.ts"],
+    },
+    "auth-device-authorization": {
+      title: "Auth Device Authorization",
+      description:
+        "Sign in on TVs and CLIs, for better-auth's device authorization plugin: a device view where the user signs in, enters the code the device shows (or follows its link), and approves or denies it.",
+      files: [
+        "device-authorization/device-authorization.tsx",
+        "device-authorization/device-authorization-client.ts",
+      ],
+    },
     "auth-emails": {
       title: "Auth Emails",
       description:

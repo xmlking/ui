@@ -17,6 +17,9 @@
     "anonymous",
     "multi-session",
     "last-login-method",
-    "organization"
+    "organization",
+    "api-key",
+    "admin",
+    "device-authorization"
   ]
 }

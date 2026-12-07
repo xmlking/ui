@@ -1,4 +1,8 @@
+import { apiKeyClient } from "@better-auth/api-key/client";
 import { passkeyClient } from "@better-auth/passkey/client";
+import { apiKeyPlugin } from "@xmlking/ui/components/auth/api-key/api-key";
+import { adminPlugin } from "@xmlking/ui/components/auth/admin/admin";
+import { deviceAuthorizationPlugin } from "@xmlking/ui/components/auth/device-authorization/device-authorization";
 import { anonymousPlugin } from "@xmlking/ui/components/auth/anonymous/anonymous";
 import { emailOtpPlugin } from "@xmlking/ui/components/auth/email-otp/email-otp";
 import { lastLoginMethodPlugin } from "@xmlking/ui/components/auth/last-login-method/last-login-method";
@@ -9,7 +13,9 @@ import { passkeyPlugin } from "@xmlking/ui/components/auth/passkey/passkey";
 import { twoFactorPlugin } from "@xmlking/ui/components/auth/two-factor/two-factor";
 import { usernamePlugin } from "@xmlking/ui/components/auth/username/username";
 import {
+  adminClient,
   anonymousClient,
+  deviceAuthorizationClient,
   emailOTPClient,
   lastLoginMethodClient,
   magicLinkClient,
@@ -31,6 +37,9 @@ export const authClient = createAuthClient({
     multiSessionClient(),
     lastLoginMethodClient(),
     organizationClient({ teams: { enabled: true }, dynamicAccessControl: { enabled: true } }),
+    apiKeyClient(),
+    adminClient(),
+    deviceAuthorizationClient(),
   ],
 });
 
@@ -46,4 +55,7 @@ export const authPlugins = [
   multiSessionPlugin(authClient),
   lastLoginMethodPlugin(authClient),
   organizationPlugin(authClient, { teams: true, roles: true }),
+  apiKeyPlugin(authClient, { organization: true }),
+  adminPlugin(authClient),
+  deviceAuthorizationPlugin(authClient),
 ];
