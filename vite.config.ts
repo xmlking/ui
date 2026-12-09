@@ -7,6 +7,9 @@ const generated = [
   "**/.output/**",
   "**/routeTree.gen.ts",
   "registry.json",
+  // Agent skills installed with `skills add`; edits drift from skills-lock.json
+  ".agents/skills/**",
+  ".claude/skills/**",
 ];
 
 export default defineConfig({
