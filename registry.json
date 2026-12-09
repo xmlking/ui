@@ -13,12 +13,12 @@
         "@tanstack/react-form@1.33.6",
         "@tanstack/react-query@5.108.4",
         "@tanstack/react-router@1.170.46",
-        "@ui-sdk/core@0.1.0-beta.23",
-        "@ui-sdk/react@0.1.0-beta.23",
+        "@ui-sdk/core@0.1.0-beta.24",
+        "@ui-sdk/react@0.1.0-beta.24",
         "better-auth@1.7.29",
         "class-variance-authority@^0.7.1",
         "cn@^0.5.2",
-        "lucide-react@^1.84.0"
+        "lucide-react@^1.87.0"
       ],
       "registryDependencies": [
         "alert",
@@ -209,9 +209,9 @@
         "@tanstack/react-query@5.108.4",
         "@tanstack/react-router@1.170.46",
         "@tanstack/react-table@9.3.1",
-        "@ui-sdk/react@0.1.0-beta.23",
+        "@ui-sdk/react@0.1.0-beta.24",
         "cn@^0.5.2",
-        "lucide-react@^1.84.0"
+        "lucide-react@^1.87.0"
       ],
       "registryDependencies": [
         "alert",
@@ -298,8 +298,8 @@
       "description": "Passwordless sign in by emailed link, for better-auth's magic link plugin: a sign-in button and a view that sends the link.",
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
-        "@ui-sdk/react@0.1.0-beta.23",
-        "lucide-react@^1.84.0"
+        "@ui-sdk/react@0.1.0-beta.24",
+        "lucide-react@^1.87.0"
       ],
       "registryDependencies": [
         "xmlking/ui/auth"
@@ -326,8 +326,8 @@
       "dependencies": [
         "@tanstack/react-form@1.33.6",
         "@tanstack/react-router@1.170.46",
-        "@ui-sdk/react@0.1.0-beta.23",
-        "lucide-react@^1.84.0"
+        "@ui-sdk/react@0.1.0-beta.24",
+        "lucide-react@^1.87.0"
       ],
       "registryDependencies": [
         "button",
@@ -397,8 +397,8 @@
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
         "@tanstack/react-query@5.108.4",
-        "@ui-sdk/react@0.1.0-beta.23",
-        "lucide-react@^1.84.0"
+        "@ui-sdk/react@0.1.0-beta.24",
+        "lucide-react@^1.87.0"
       ],
       "registryDependencies": [
         "button",
@@ -454,7 +454,7 @@
       "description": "Guests, for better-auth's anonymous plugin: Continue as guest under the sign-in form, then sign up to keep their work.",
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
-        "lucide-react@^1.84.0"
+        "lucide-react@^1.87.0"
       ],
       "registryDependencies": [
         "button",
@@ -483,8 +483,8 @@
       "dependencies": [
         "@tanstack/react-query@5.108.4",
         "@tanstack/react-router@1.170.46",
-        "@ui-sdk/react@0.1.0-beta.23",
-        "lucide-react@^1.84.0"
+        "@ui-sdk/react@0.1.0-beta.24",
+        "lucide-react@^1.87.0"
       ],
       "registryDependencies": [
         "badge",
@@ -518,9 +518,9 @@
         "@tanstack/react-query@5.108.4",
         "@tanstack/react-router@1.170.46",
         "@tanstack/react-table@9.3.1",
-        "@ui-sdk/react@0.1.0-beta.23",
+        "@ui-sdk/react@0.1.0-beta.24",
         "cn@^0.5.2",
-        "lucide-react@^1.84.0"
+        "lucide-react@^1.87.0"
       ],
       "registryDependencies": [
         "avatar",
@@ -599,8 +599,8 @@
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
         "@tanstack/react-query@5.108.4",
-        "@ui-sdk/react@0.1.0-beta.23",
-        "lucide-react@^1.84.0"
+        "@ui-sdk/react@0.1.0-beta.24",
+        "lucide-react@^1.87.0"
       ],
       "registryDependencies": [
         "badge",
@@ -638,9 +638,9 @@
       "dependencies": [
         "@tanstack/react-query@5.108.4",
         "@tanstack/react-router@1.170.46",
-        "@ui-sdk/react@0.1.0-beta.23",
+        "@ui-sdk/react@0.1.0-beta.24",
         "cn@^0.5.2",
-        "lucide-react@^1.84.0"
+        "lucide-react@^1.87.0"
       ],
       "registryDependencies": [
         "badge",
@@ -681,9 +681,9 @@
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
         "@tanstack/react-query@5.108.4",
-        "@ui-sdk/react@0.1.0-beta.23",
+        "@ui-sdk/react@0.1.0-beta.24",
         "better-auth@1.7.29",
-        "lucide-react@^1.84.0",
+        "lucide-react@^1.87.0",
         "zod@^4.6.7"
       ],
       "registryDependencies": [
@@ -727,8 +727,8 @@
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
         "@tanstack/react-query@5.108.4",
-        "@ui-sdk/react@0.1.0-beta.23",
-        "lucide-react@^1.84.0"
+        "@ui-sdk/react@0.1.0-beta.24",
+        "lucide-react@^1.87.0"
       ],
       "registryDependencies": [
         "badge",
@@ -760,7 +760,7 @@
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
         "@tanstack/react-query@5.108.4",
-        "lucide-react@^1.84.0"
+        "lucide-react@^1.87.0"
       ],
       "registryDependencies": [
         "badge",
@@ -793,7 +793,7 @@
       "dependencies": [
         "@tanstack/react-query@5.108.4",
         "@tanstack/react-router@1.170.46",
-        "lucide-react@^1.84.0"
+        "lucide-react@^1.87.0"
       ],
       "registryDependencies": [
         "button",
@@ -821,7 +821,7 @@
       "description": "react-email templates for every email the auth suite's server sends: verify email, reset password, magic link, one-time code, email change, delete account, organization invitation, plus password-changed, email-changed and new sign-in alerts. One brand object restyles them all.",
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
-        "react-email@6.11.17"
+        "react-email@6.11.19"
       ],
       "files": [
         {
@@ -890,10 +890,10 @@
       "dependencies": [
         "@tanstack/react-form@1.33.6",
         "@tanstack/react-router@1.170.46",
-        "@ui-sdk/react@0.1.0-beta.23",
+        "@ui-sdk/react@0.1.0-beta.24",
         "cn@^0.5.2",
-        "lucide-react@^1.84.0",
-        "uqr@0.1.2"
+        "lucide-react@^1.87.0",
+        "uqr@0.1.3"
       ],
       "registryDependencies": [
         "badge",
@@ -976,11 +976,11 @@
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
         "@tanstack/react-form@1.33.6",
-        "@ui-sdk/core@0.1.0-beta.23",
-        "@ui-sdk/react@0.1.0-beta.23",
+        "@ui-sdk/core@0.1.0-beta.24",
+        "@ui-sdk/react@0.1.0-beta.24",
         "class-variance-authority@^0.7.1",
         "cn@^0.5.2",
-        "lucide-react@^1.84.0"
+        "lucide-react@^1.87.0"
       ],
       "registryDependencies": [
         "alert",
@@ -1060,7 +1060,7 @@
       "description": "Several checkboxes whose checked values make up a string[].",
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
-        "@ui-sdk/react@0.1.0-beta.23"
+        "@ui-sdk/react@0.1.0-beta.24"
       ],
       "registryDependencies": [
         "checkbox",
@@ -1102,7 +1102,7 @@
       "description": "A date picker popover in single, multiple or range mode. Values are ISO date strings.",
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
-        "lucide-react@^1.84.0"
+        "lucide-react@^1.87.0"
       ],
       "registryDependencies": [
         "button",
@@ -1167,8 +1167,8 @@
       "description": "Picks several values shown as removable chips, with search, a selection limit and optional creation of new values.",
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
-        "@ui-sdk/react@0.1.0-beta.23",
-        "lucide-react@^1.84.0"
+        "@ui-sdk/react@0.1.0-beta.24",
+        "lucide-react@^1.87.0"
       ],
       "registryDependencies": [
         "combobox",
@@ -1228,7 +1228,7 @@
       "description": "A password input with a show and hide toggle.",
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
-        "lucide-react@^1.84.0"
+        "lucide-react@^1.87.0"
       ],
       "registryDependencies": [
         "input-group",
@@ -1327,7 +1327,7 @@
       "description": "A slider for one number, or a [start, end] range.",
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
-        "@ui-sdk/react@0.1.0-beta.23",
+        "@ui-sdk/react@0.1.0-beta.24",
         "cn@^0.5.2"
       ],
       "registryDependencies": [
@@ -1485,11 +1485,11 @@
       "description": "A drop zone and file list on the UI SDK file input.",
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
-        "@ui-sdk/core@0.1.0-beta.23",
-        "@ui-sdk/react@0.1.0-beta.23",
+        "@ui-sdk/core@0.1.0-beta.24",
+        "@ui-sdk/react@0.1.0-beta.24",
         "class-variance-authority@^0.7.1",
         "cn@^0.5.2",
-        "lucide-react@^1.84.0"
+        "lucide-react@^1.87.0"
       ],
       "registryDependencies": [
         "button"
@@ -1509,11 +1509,11 @@
       "description": "Star rating on the UI SDK rating, with exact partial stars.",
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
-        "@ui-sdk/core@0.1.0-beta.23",
-        "@ui-sdk/react@0.1.0-beta.23",
+        "@ui-sdk/core@0.1.0-beta.24",
+        "@ui-sdk/react@0.1.0-beta.24",
         "class-variance-authority@^0.7.1",
         "cn@^0.5.2",
-        "lucide-react@^1.84.0"
+        "lucide-react@^1.87.0"
       ],
       "files": [
         {
@@ -1530,11 +1530,11 @@
       "description": "Mutually exclusive segments with a sliding indicator, on the UI SDK.",
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
-        "@ui-sdk/core@0.1.0-beta.23",
-        "@ui-sdk/react@0.1.0-beta.23",
+        "@ui-sdk/core@0.1.0-beta.24",
+        "@ui-sdk/react@0.1.0-beta.24",
         "class-variance-authority@^0.7.1",
         "cn@^0.5.2",
-        "lucide-react@^1.84.0"
+        "lucide-react@^1.87.0"
       ],
       "registryDependencies": [
         "toggle"
@@ -1554,11 +1554,11 @@
       "description": "Stacked, swipeable toasts on the UI SDK toast, with an icon per type. Render it once and call toast().",
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
-        "@ui-sdk/core@0.1.0-beta.23",
-        "@ui-sdk/react@0.1.0-beta.23",
+        "@ui-sdk/core@0.1.0-beta.24",
+        "@ui-sdk/react@0.1.0-beta.24",
         "class-variance-authority@^0.7.1",
         "cn@^0.5.2",
-        "lucide-react@^1.84.0"
+        "lucide-react@^1.87.0"
       ],
       "registryDependencies": [
         "button"

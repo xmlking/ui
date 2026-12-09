@@ -18,6 +18,13 @@ export default defineConfig({
     ignorePatterns: generated,
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: { "vite-plus/prefer-vite-plus-imports": "error" },
+    overrides: [
+      {
+        // Vendored from shadcn with `shadcn add`; local edits are lost on re-vendor.
+        files: ["packages/ui/src/components/ui/**"],
+        rules: { "typescript/restrict-template-expressions": "off" },
+      },
+    ],
     options: { typeAware: true, typeCheck: true },
   },
   test: {
