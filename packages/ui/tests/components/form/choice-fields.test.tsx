@@ -152,6 +152,72 @@ describe("MultiSelectField", () => {
 
     expect(submitted()).toEqual({ plans: ["starter"] });
   });
+
+  it("collapses chips past maxShownItems behind a toggle that keeps the value", async () => {
+    const all = ["starter", "pro", "team", "solo"];
+    const { screen, submit, submitted } = await renderForm({ plans: all }, (form) => (
+      <form.AppField name="plans">
+        {(field) => <field.MultiSelectField label="Plans" maxShownItems={2} options={plans} />}
+      </form.AppField>
+    ));
+    const chips = () => screen.container.querySelectorAll('[data-slot="combobox-chip"]');
+
+    expect(chips()).toHaveLength(2);
+    const more = screen.getByRole("button", { name: "+2 more" });
+    await expect.element(more).toHaveAttribute("aria-expanded", "false");
+
+    more.element().focus();
+    await userEvent.keyboard("{Enter}");
+    expect(chips()).toHaveLength(4);
+    const less = screen.getByRole("button", { name: "Show less" });
+    await expect.element(less).toHaveAttribute("aria-expanded", "true");
+    await submit();
+    expect(submitted()).toEqual({ plans: all });
+
+    await less.click();
+    expect(chips()).toHaveLength(2);
+    await expect.element(screen.getByRole("button", { name: "+2 more" })).toBeVisible();
+    await submit();
+    expect(submitted()).toEqual({ plans: all });
+  });
+
+  it("shows an option's image as an avatar in its chip and its list row", async () => {
+    const people = [
+      { label: "Ada", value: "ada", image: "data:image/gif;base64,R0lGODlhAQABAAAAACw=" },
+      { label: "Grace", value: "grace" },
+    ];
+    const { screen } = await renderForm({ people: ["ada"] }, (form) => (
+      <form.AppField name="people">
+        {(field) => <field.MultiSelectField label="People" options={people} />}
+      </form.AppField>
+    ));
+
+    const chip = screen.container.querySelector('[data-slot="combobox-chip"]');
+    expect(chip?.querySelector('[data-slot="avatar"]')).not.toBeNull();
+    expect(chip?.textContent).toContain("A");
+
+    await screen.getByLabelText("People").click();
+    const ada = screen.getByRole("option", { name: /Ada/ });
+    const grace = screen.getByRole("option", { name: /Grace/ });
+    expect(ada.element().querySelector('[data-slot="avatar"]')).not.toBeNull();
+    expect(grace.element().querySelector('[data-slot="avatar"]')).toBeNull();
+  });
+
+  it("shows an option's description in its list row but not its chip", async () => {
+    const { screen } = await renderForm({ plans: ["starter"] }, (form) => (
+      <form.AppField name="plans">
+        {(field) => <field.MultiSelectField label="Plans" options={plans} />}
+      </form.AppField>
+    ));
+
+    const chip = screen.container.querySelector('[data-slot="combobox-chip"]');
+    expect(chip?.textContent).not.toContain("For side projects");
+
+    await screen.getByLabelText("Plans").click();
+    const starter = screen.getByRole("option", { name: "Starter" });
+    await expect.element(starter).toHaveAccessibleDescription("For side projects");
+    expect(starter.element().textContent).toContain("For side projects");
+  });
 });
 
 describe("TagField", () => {
@@ -169,6 +235,17 @@ describe("TagField", () => {
     await submit();
 
     expect(submitted()).toEqual({ tags: ["react", "svelte"] });
+  });
+
+  it("passes maxShownItems through to collapse tags", async () => {
+    const { screen } = await renderForm({ tags: ["a", "b", "c"] }, (form) => (
+      <form.AppField name="tags">
+        {(field) => <field.TagField label="Tags" maxShownItems={1} />}
+      </form.AppField>
+    ));
+
+    await expect.element(screen.getByRole("button", { name: "+2 more" })).toBeVisible();
+    expect(screen.container.querySelectorAll('[data-slot="combobox-chip"]')).toHaveLength(1);
   });
 });
 

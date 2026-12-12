@@ -1165,13 +1165,15 @@
       "name": "multi-select-field",
       "type": "registry:component",
       "title": "Multi Select Field",
-      "description": "Picks several values shown as removable chips, with search, a selection limit and optional creation of new values.",
+      "description": "Picks several values shown as removable chips, with search, a selection limit, optional creation of new values and chip collapsing.",
       "author": "xmlking (https://github.com/xmlking)",
       "dependencies": [
         "@ui-sdk/react@0.1.0-beta.24",
         "lucide-react@^1.88.0"
       ],
       "registryDependencies": [
+        "avatar",
+        "button",
         "combobox",
         "xmlking/ui/form"
       ],

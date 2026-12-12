@@ -1,6 +1,6 @@
 ---
 title: Multi Select Field
-description: Picks several values shown as removable chips, with search, a limit and optional creation.
+description: Picks several values shown as removable chips, with search, a limit, optional creation and chip collapsing.
 ---
 
 <ComponentPreview name="multi-select-field" />
@@ -39,6 +39,40 @@ The [field props](/docs/form#field-props) and:
 | `normalizeCreated` | `(text: string) => string` | Defaults to trimming.                                    |
 | `minCreateLength`  | `number`                   | Defaults to `1`.                                         |
 | `placeholder`      | `string`                   | Defaults to `"Add…"`.                                    |
+| `maxShownItems`    | `number`                   | Collapses extra chips behind a "+N more" toggle.         |
+
+## Options
+
+Each option is a `FieldOption`:
+
+| Field         | Type        | Notes                                                              |
+| ------------- | ----------- | ------------------------------------------------------------------ |
+| `label`       | `string`    | Shown in the chip and the list.                                    |
+| `value`       | `string`    | What the form stores.                                              |
+| `description` | `ReactNode` | Muted text under the label in the list. Chips show the label only. |
+| `image`       | `string`    | An image URL, shown as a small avatar in the chip and the list.    |
+| `disabled`    | `boolean`   | The option can't be chosen.                                        |
+
+An option with an `image` shows its label's first letter until the image loads, or if it fails.
+
+```tsx
+const reviewers = [
+  {
+    label: "Ada Lovelace",
+    value: "ada",
+    image: "/avatars/ada.png",
+    description: "Analytical engines",
+  },
+];
+```
+
+## Collapsing chips
+
+With `maxShownItems`, the field shows that many chips, then a "+N more" button. Activating it shows every chip and a "Show less" button that collapses them again. The toggle is a button, so Tab reaches it; it never changes the selection. Without `maxShownItems`, every chip shows.
+
+```tsx
+<field.MultiSelectField label="Reviewers" options={reviewers} maxShownItems={2} />
+```
 
 Values that aren't in `options`, created or from your data, show as chips with the value as their label.
 

@@ -43,6 +43,8 @@ export type FieldOption<T extends string = string> = {
   label: string;
   value: T;
   description?: React.ReactNode;
+  /** An image URL; fields that support it show it as an avatar before the label. */
+  image?: string;
   disabled?: boolean;
 };
 

@@ -2,6 +2,8 @@ import { ComboboxCreate } from "@ui-sdk/react/combobox";
 import { PlusIcon } from "lucide-react";
 import * as React from "react";
 
+import { Avatar, AvatarFallback, AvatarImage } from "@/registry/ui-sdk/components/ui/avatar";
+import { Button } from "@/registry/ui-sdk/components/ui/button";
 import {
   Combobox,
   ComboboxChip,
@@ -36,7 +38,43 @@ export type MultiSelectFieldProps = FieldControlProps & {
   minCreateLength?: number;
   /** Normalizes typed text before it's added, e.g. `(text) => text.trim().toLowerCase()`. */
   normalizeCreated?: (text: string) => string;
+  /** Shows only this many chips, then a "+N more" toggle. Unset shows every chip. */
+  maxShownItems?: number;
 };
+
+function OptionAvatar({ option, className }: { option: FieldOption; className?: string }) {
+  if (!option.image) return null;
+  return (
+    <Avatar aria-hidden="true" className={className} size="sm">
+      <AvatarImage alt="" src={option.image} />
+      <AvatarFallback className="text-[0.625rem]">{option.label.charAt(0)}</AvatarFallback>
+    </Avatar>
+  );
+}
+
+function OptionItem({ option }: { option: FieldOption }) {
+  const id = React.useId();
+  // Name the option by its label alone; the description describes it.
+  return (
+    <ComboboxItem
+      aria-describedby={option.description ? `${id}-description` : undefined}
+      aria-labelledby={option.description ? `${id}-label` : undefined}
+      disabled={option.disabled}
+      label={option.label}
+      value={option.value}
+    >
+      <OptionAvatar option={option} />
+      <span className="flex min-w-0 flex-col">
+        <span id={`${id}-label`}>{option.label}</span>
+        {option.description && (
+          <span className="text-xs text-muted-foreground" id={`${id}-description`}>
+            {option.description}
+          </span>
+        )}
+      </span>
+    </ComboboxItem>
+  );
+}
 
 /** Picks several values, shown as removable chips. */
 export function MultiSelectField({
@@ -54,23 +92,25 @@ export function MultiSelectField({
   creatable,
   minCreateLength = 1,
   normalizeCreated = (text) => text.trim(),
+  maxShownItems,
 }: MultiSelectFieldProps) {
   const field = useFieldContext<string[] | undefined>();
   const anchor = useComboboxAnchor();
   const value = field.state.value ?? [];
 
+  const [expanded, setExpanded] = React.useState(false);
+
   // Values the user created, or that arrived in the form's data, need an option to render.
-  const allOptions = React.useMemo(() => {
-    const known = new Set(options.map((option) => option.value));
-    const extra = value
-      .filter((v) => !known.has(v))
-      .map((v): FieldOption => ({ label: v, value: v }));
-    return [...options, ...extra];
-  }, [options, value]);
-  const labelOf = React.useCallback(
-    (v: string) => allOptions.find((option) => option.value === v)?.label ?? v,
-    [allOptions],
-  );
+  const known = new Set(options.map((option) => option.value));
+  const allOptions = [
+    ...options,
+    ...value.filter((v) => !known.has(v)).map((v): FieldOption => ({ label: v, value: v })),
+  ];
+  const optionOf = (v: string) =>
+    allOptions.find((option) => option.value === v) ?? { label: v, value: v };
+
+  const collapsible = maxShownItems !== undefined && value.length > maxShownItems;
+  const hiddenCount = collapsible ? value.length - maxShownItems : 0;
 
   return (
     <BaseField
@@ -83,7 +123,7 @@ export function MultiSelectField({
     >
       <Combobox
         disabled={disabled}
-        itemToLabel={(v) => labelOf(v as string)}
+        itemToLabel={(v) => optionOf(v as string).label}
         maxSelected={maxSelected}
         multiple
         name={field.name}
@@ -100,27 +140,36 @@ export function MultiSelectField({
         >
           <ComboboxValue>
             {(values: string[]) =>
-              values.map((v) => (
-                <ComboboxChip key={v} value={v}>
-                  {labelOf(v)}
-                </ComboboxChip>
-              ))
+              (collapsible && !expanded ? values.slice(0, maxShownItems) : values).map((v) => {
+                const option = optionOf(v);
+                return (
+                  <ComboboxChip key={v} value={v}>
+                    <OptionAvatar className="size-4" option={option} />
+                    {option.label}
+                  </ComboboxChip>
+                );
+              })
             }
           </ComboboxValue>
+          {collapsible && (
+            <Button
+              aria-expanded={expanded}
+              className="h-[calc(--spacing(5.25))] px-1.5 text-muted-foreground"
+              onClick={() => setExpanded(!expanded)}
+              size="xs"
+              type="button"
+              variant="ghost"
+            >
+              {expanded ? "Show less" : `+${hiddenCount} more`}
+            </Button>
+          )}
           <ComboboxChipsInput disabled={disabled} id={field.name} placeholder={placeholder} />
         </ComboboxChips>
         <ComboboxContent anchor={anchor}>
           {!creatable && <ComboboxEmpty>{emptyMessage}</ComboboxEmpty>}
           <ComboboxList>
             {allOptions.map((option) => (
-              <ComboboxItem
-                disabled={option.disabled}
-                key={option.value}
-                label={option.label}
-                value={option.value}
-              >
-                {option.label}
-              </ComboboxItem>
+              <OptionItem key={option.value} option={option} />
             ))}
             {creatable && (
               <ComboboxCreate

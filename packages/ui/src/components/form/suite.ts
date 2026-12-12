@@ -51,7 +51,7 @@ export default defineSuite({
     "multi-select-field": {
       title: "Multi Select Field",
       description:
-        "Picks several values shown as removable chips, with search, a selection limit and optional creation of new values.",
+        "Picks several values shown as removable chips, with search, a selection limit, optional creation of new values and chip collapsing.",
     },
     "number-field": {
       title: "Number Field",
