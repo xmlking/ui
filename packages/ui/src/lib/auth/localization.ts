@@ -13,6 +13,7 @@ export const defaultLocalization = {
     save: "Save",
     or: "or",
     openInbox: "Open {provider}",
+    datePlaceholder: "Pick a date",
   },
   validation: {
     nameRequired: "Enter your name.",

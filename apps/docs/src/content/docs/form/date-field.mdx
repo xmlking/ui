@@ -32,11 +32,12 @@ The [field props](/docs/form#field-props), the [Calendar](https://ui-sdk.dev/doc
 | Prop            | Type                                | Default                         |
 | --------------- | ----------------------------------- | ------------------------------- |
 | `mode`          | `"single" \| "multiple" \| "range"` | `"single"`                      |
+| `captionLayout` | `"label" \| "dropdown"`             | `"label"`                       |
 | `placeholder`   | `string`                            | `"Pick a date"`                 |
 | `formatDate`    | `(date: string) => string`          | the locale's medium date        |
 | `closeOnSelect` | `boolean`                           | `true`, except in multiple mode |
 
-Dates in `min`, `max` and `unavailable` are ISO dates too.
+Dates in `min`, `max` and `unavailable` are ISO dates too. `captionLayout="dropdown"` swaps the month heading for month and year selects, to jump to a date far off like a birthday; the years run from `min` to `max`, or 10 either side without them.
 
 ## Value
 

@@ -12,6 +12,7 @@ const additionalFields = [
       { label: "Pro", value: "pro" },
     ],
   },
+  { name: "birthday", label: "Birthday", type: "date" as const },
   { name: "terms", label: "I accept the terms", type: "boolean" as const, required: true },
 ];
 

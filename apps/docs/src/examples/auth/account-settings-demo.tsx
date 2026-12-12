@@ -19,6 +19,7 @@ const additionalFields = [
       { label: "Manager", value: "manager" },
     ],
   },
+  { name: "birthday", label: "Birthday", type: "date" as const },
   { name: "newsletter", label: "Send me product news", type: "boolean" as const },
 ];
 

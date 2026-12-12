@@ -79,3 +79,42 @@ describe("DateField popup, with the theme's animations", () => {
     expect(opacities.at(-1)).toBeLessThan(0.05);
   });
 });
+
+describe("DateField captionLayout", () => {
+  it("keeps the month heading by default, and offers month and year selects with dropdown", async () => {
+    const { screen } = await renderForm(
+      { a: undefined as unknown, b: undefined as unknown },
+      (form) => (
+        <>
+          <form.AppField name="a">{(field) => <field.DateField label="Plain" />}</form.AppField>
+          <form.AppField name="b">
+            {(field) => (
+              <field.DateField
+                captionLayout="dropdown"
+                label="Birthday"
+                max="2030-12-31"
+                min="1900-01-01"
+              />
+            )}
+          </form.AppField>
+        </>
+      ),
+    );
+    await screen.getByLabelText("Plain").click();
+    await expect.element(screen.getByRole("grid")).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Year" }).query()).toBeNull();
+    await screen
+      .getByRole("gridcell", { name: /\b15\b/ })
+      .first()
+      .click();
+
+    await screen.getByLabelText("Birthday").click();
+    const year = screen.getByRole("combobox", { name: "Year" });
+    await expect.element(year).toBeVisible();
+    const years = year
+      .getByRole("option")
+      .elements()
+      .map((option) => option.textContent);
+    expect([years[0], years.at(-1)]).toEqual(["1900", "2030"]);
+  });
+});

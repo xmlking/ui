@@ -27,6 +27,12 @@ type DateFieldProps = FieldControlProps &
     "min" | "max" | "unavailable" | "months" | "minDays" | "maxDays" | "weekStartsOn"
   > & {
     mode?: Mode;
+    /**
+     * `"dropdown"` swaps the month heading for month and year selects, for dates far off like a
+     * birthday. The years run from `min` to `max`, or 10 either side without them. Defaults
+     * to `"label"`.
+     */
+    captionLayout?: React.ComponentProps<typeof Calendar>["captionLayout"];
     placeholder?: string;
     disabled?: boolean;
     /** Formats a single date for the trigger. Defaults to the locale's medium date. */

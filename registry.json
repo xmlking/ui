@@ -33,6 +33,7 @@
         "skeleton",
         "spinner",
         "xmlking/ui/checkbox-field",
+        "xmlking/ui/date-field",
         "xmlking/ui/form",
         "xmlking/ui/number-field",
         "xmlking/ui/password-field",

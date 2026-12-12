@@ -20,6 +20,7 @@ const fields: AuthField[] = [
     ],
   },
   { name: "terms", label: "I accept the terms", type: "boolean", required: true },
+  { name: "birthday", label: "Birthday", type: "date" },
   { name: "nickname", label: "Nickname", signUp: false },
 ];
 
@@ -47,11 +48,22 @@ describe("SignUp with additionalFields", () => {
     await screen.getByRole("combobox", { name: "Plan" }).click();
     await page.getByRole("option", { name: "Pro" }).click();
     await screen.getByLabelText("I accept the terms").click();
+    await screen.getByLabelText("Birthday").click();
+    await page.getByRole("combobox", { name: "Year" }).selectOptions("1990");
+    await page.getByRole("combobox", { name: "Month" }).selectOptions("6");
+    await page.getByRole("gridcell", { name: /\bJune 15\b|\b15 June\b/ }).click();
+    await expect.element(screen.getByLabelText("Birthday")).toMatchTextContent(/1990/);
     await screen.getByRole("button", { name: "Create account" }).click();
 
     await expect.poll(pathname).toBe("/");
     const user = (await fake.getSession()).data?.user as Record<string, unknown>;
-    expect(user).toMatchObject({ company: "Analytical", seats: 3, plan: "pro", terms: true });
+    expect(user).toMatchObject({
+      company: "Analytical",
+      seats: 3,
+      plan: "pro",
+      terms: true,
+      birthday: new Date("1990-06-15T00:00:00.000Z"),
+    });
   });
 });
 

@@ -37,6 +37,7 @@ List the server's [`user.additionalFields`](https://www.better-auth.com/docs/con
     { name: "seats", label: "Team size", type: "number", min: 1 },
     { name: "plan", label: "Plan", type: "select", options: [{ label: "Pro", value: "pro" }] },
     { name: "terms", label: "I accept the terms", type: "boolean", required: true },
+    { name: "birthday", label: "Birthday", type: "date" },
     { name: "nickname", label: "Nickname", signUp: false },
   ]}
 >
@@ -48,6 +49,9 @@ List the server's [`user.additionalFields`](https://www.better-auth.com/docs/con
 | `"number"`           | number   | `required`, `min`, `max`, `validate`    |
 | `"boolean"`          | checkbox | `required` means it must be ticked      |
 | `"select"`           | select   | `required`, one of `options`            |
+| `"date"`             | calendar | `required`, `min`, `max`                |
+
+A `"date"` field's calendar has month and year selects. Its years run from 100 years ago to 10 from now, and stretch to take in a stored date outside them; the field's own `min` and `max`, ISO dates like `"1900-01-01"`, replace them. It's sent as a `Date` at midnight UTC, which better-auth stores for a `type: "date"` field, and read back as that UTC day.
 
 A field with `signUp: false` is only on the settings' Account tab, in the Profile card. Fields the user may not set, better-auth's `input: false`, don't belong in the list. To type the real client's `signUp.email` with them, add better-auth's `inferAdditionalFields` client plugin.
 

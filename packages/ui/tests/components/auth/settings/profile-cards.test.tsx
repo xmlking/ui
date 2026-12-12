@@ -113,7 +113,15 @@ const fields: AuthField[] = [
     ],
   },
   { name: "newsletter", label: "Send me the newsletter", type: "boolean", signUp: false },
+  { name: "birthday", label: "Birthday", type: "date" },
 ];
+
+const yearOptions = () =>
+  page
+    .getByRole("combobox", { name: "Year" })
+    .getByRole("option")
+    .elements()
+    .map((option) => Number(option.textContent));
 
 describe("ProfileCard", () => {
   it("edits the additional fields, each with its own control, and saves them", async () => {
@@ -142,6 +150,60 @@ describe("ProfileCard", () => {
     await expect.element(toasts().getByText("Profile saved.")).toBeVisible();
     const user = (await fake.getSession()).data?.user as Record<string, unknown>;
     expect(user).toMatchObject({ company: "Analytical", age: 37, plan: "pro", newsletter: true });
+  });
+
+  it("offers 100 years back to 10 ahead for a date", async () => {
+    const { screen } = await renderWithAuth(null, {
+      path: "/settings/account",
+      fake: { users: [ada], signedInAs: ada.email },
+      additionalFields: fields,
+    });
+    await expect.element(screen.getByLabelText("Birthday")).toHaveTextContent("Pick a date");
+    await screen.getByLabelText("Birthday").click();
+    const year = new Date().getFullYear();
+    await expect.element(page.getByRole("combobox", { name: "Year" })).toBeVisible();
+    const years = yearOptions();
+    expect([years[0], years.at(-1)]).toEqual([year - 100, year + 10]);
+  });
+
+  it("widens the years to a stored date outside them, and saves a new one", async () => {
+    const fake = createFakeAuthClient({ users: [ada], signedInAs: ada.email });
+    await fake.updateUser({ birthday: new Date("1815-12-10T00:00:00.000Z") } as { name?: string });
+    const { screen } = await renderWithAuth(null, {
+      path: "/settings/account",
+      fake,
+      additionalFields: fields,
+    });
+    await expect.element(screen.getByLabelText("Birthday")).toMatchTextContent(/1815/);
+    await screen.getByLabelText("Birthday").click();
+    const select = page.getByRole("combobox", { name: "Year" });
+    await expect.element(select).toHaveValue("1815");
+    const years = yearOptions();
+    expect([years[0], years.at(-1)]).toEqual([1815, new Date().getFullYear() + 10]);
+
+    await select.selectOptions("1816");
+    await page
+      .getByRole("gridcell", { name: /\b11\b/ })
+      .first()
+      .click();
+    await screen.getByRole("button", { name: "Save" }).nth(1).click();
+    await expect.element(toasts().getByText("Profile saved.")).toBeVisible();
+    const user = (await fake.getSession()).data?.user as Record<string, unknown>;
+    expect(user.birthday).toEqual(new Date("1816-12-11T00:00:00.000Z"));
+  });
+
+  it("keeps the field's own min and max", async () => {
+    const { screen } = await renderWithAuth(null, {
+      path: "/settings/account",
+      fake: { users: [ada], signedInAs: ada.email },
+      additionalFields: [
+        { name: "birthday", label: "Birthday", type: "date", min: "1990-01-01", max: "2000-12-31" },
+      ],
+    });
+    await screen.getByLabelText("Birthday").click();
+    await expect.element(page.getByRole("combobox", { name: "Year" })).toBeVisible();
+    const years = yearOptions();
+    expect([years[0], years.at(-1)]).toEqual([1990, 2000]);
   });
 });
 

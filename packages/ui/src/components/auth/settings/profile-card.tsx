@@ -37,7 +37,7 @@ export function ProfileCard({ user }: { user: User }) {
 
   const update = useAuthMutation(
     // The real client takes the server's additional fields; AuthClient types only its own.
-    (client, values: Values) => client.updateUser(values as { name?: string }),
+    (client, values: Record<string, unknown>) => client.updateUser(values as { name?: string }),
     { toastErrors: false, successMessage: text.saved },
   );
 
@@ -57,7 +57,7 @@ export function ProfileCard({ user }: { user: User }) {
           await update.mutateAsync(
             Object.fromEntries(
               fields.map((field) => [field.name, fromFieldValue(field, value[field.name]) ?? null]),
-            ) as Values,
+            ),
           );
         } catch (error) {
           return submitError(error);

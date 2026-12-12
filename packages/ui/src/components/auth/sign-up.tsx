@@ -45,7 +45,8 @@ export type SignUpInput = {
   callbackURL: string;
   /** Carries the captcha token, when there is one. */
   fetchOptions?: AuthFetchOptions;
-  [field: string]: AuthFieldValue | AuthFetchOptions;
+  /** The additional fields, as `fromFieldValue` sends them: a date field as a `Date`. */
+  [field: string]: AuthFieldValue | Date | AuthFetchOptions;
 };
 
 type SignUpValues = Record<string, AuthFieldValue>;
