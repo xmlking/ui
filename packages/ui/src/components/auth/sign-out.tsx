@@ -5,7 +5,7 @@ import * as React from "react";
 import { Spinner } from "@/registry/ui-sdk/components/ui/spinner";
 
 import { useLocalization } from "@/registry/ui-sdk/lib/auth/auth-provider";
-import { useAuthPaths } from "@/registry/ui-sdk/lib/auth/paths";
+import { takeReauthenticatingUser, useAuthPaths } from "@/registry/ui-sdk/lib/auth/paths";
 import { authKeys, useAuthMutation } from "@/registry/ui-sdk/lib/auth/queries";
 
 /**
@@ -19,6 +19,8 @@ export function useSignOut() {
   return useAuthMutation((client) => client.signOut(), {
     invalidates: [],
     onSuccess: async () => {
+      // Signing out on purpose, like "Not you?" while signing in again, ends that confirmation.
+      takeReauthenticatingUser();
       // Leave first: a page that needs a session, like settings, would otherwise see it go and
       // send the user to sign in itself, racing this navigation.
       await navigate({ href: paths.signIn, replace: true });

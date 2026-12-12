@@ -167,6 +167,15 @@ export const defaultLocalization = {
     descriptionNoPassword: "For your security, sign in again to continue.",
     submit: "Confirm",
     signInAgain: "Sign in again",
+    reauthenticateTitle: "Sign in again to continue",
+    reauthenticateDescription:
+      "For your security, this needs a recent sign in. Once you're signed in, you'll go back to finish it.",
+    confirmingAs: "Signing in again as {email}.",
+    notYou: "Not you?",
+    signOut: "Sign out",
+    otherAccountTitle: "You're signed in as a different account",
+    otherAccountDescription:
+      "You signed in as {email}, not the account you were confirming. Anything you do here now applies to {email}.",
     confirmed: "Thanks. Carrying on…",
   },
   emailCard: {

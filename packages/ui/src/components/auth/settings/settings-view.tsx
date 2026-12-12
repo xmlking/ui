@@ -11,6 +11,7 @@ import { ChangeAvatarCard } from "@/registry/ui-sdk/components/auth/settings/cha
 import { ChangeEmailCard } from "@/registry/ui-sdk/components/auth/settings/change-email-card";
 import { ChangePasswordCard } from "@/registry/ui-sdk/components/auth/settings/change-password-card";
 import { DeleteAccountCard } from "@/registry/ui-sdk/components/auth/settings/delete-account-card";
+import { ReauthenticationAlert } from "@/registry/ui-sdk/components/auth/settings/fresh-session";
 import { LinkedAccountsCard } from "@/registry/ui-sdk/components/auth/settings/linked-accounts-card";
 import { ProfileCard } from "@/registry/ui-sdk/components/auth/settings/profile-card";
 import { SessionsCard } from "@/registry/ui-sdk/components/auth/settings/sessions-card";
@@ -100,6 +101,7 @@ export function SettingsView({ tab, className }: { tab: string; className?: stri
   return (
     <div className={cn("flex w-full max-w-2xl flex-col gap-6", className)}>
       <h1 className="text-2xl font-semibold">{text.title}</h1>
+      <ReauthenticationAlert user={user} />
       <Tabs value={tab}>
         <TabsList>
           {tabs.map(({ id, label }) => (

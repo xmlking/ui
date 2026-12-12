@@ -1,7 +1,8 @@
 import { useNavigate } from "@tanstack/react-router";
-import { CircleAlertIcon } from "lucide-react";
+import { CircleAlertIcon, ShieldCheckIcon } from "lucide-react";
+import * as React from "react";
 
-import { Alert, AlertTitle } from "@/registry/ui-sdk/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/registry/ui-sdk/components/ui/alert";
 import { FieldSeparator } from "@/registry/ui-sdk/components/ui/field";
 
 import { AuthCard, AuthLink, AuthPrompt } from "@/registry/ui-sdk/components/auth/auth-card";
@@ -17,9 +18,15 @@ import { ProviderButtons } from "@/registry/ui-sdk/components/auth/provider-butt
 import { rememberEmailToVerify } from "@/registry/ui-sdk/components/auth/verify-email";
 import { useAuth, useLocalization } from "@/registry/ui-sdk/lib/auth/auth-provider";
 import { isAuthError } from "@/registry/ui-sdk/lib/auth/errors";
+import { format } from "@/registry/ui-sdk/lib/auth/localization";
 import type { AuthFetchOptions, AuthResult } from "@/registry/ui-sdk/lib/auth/auth-client";
-import { useAuthPaths, useFinishSignIn, useSearchParam } from "@/registry/ui-sdk/lib/auth/paths";
-import { useAuthMutation } from "@/registry/ui-sdk/lib/auth/queries";
+import {
+  reauthenticateParam,
+  useAuthPaths,
+  useFinishSignIn,
+  useSearchParam,
+} from "@/registry/ui-sdk/lib/auth/paths";
+import { useAuthMutation, useSession } from "@/registry/ui-sdk/lib/auth/queries";
 
 /** What the first field of sign in takes, and how it signs in: email unless a plugin says. */
 export type SignInIdentifier = {
@@ -48,7 +55,7 @@ export function SignIn({
   identifier?: SignInIdentifier;
 }) {
   const { client, emailAndPassword, plugins, socialProviders } = useAuth();
-  const { common, errors, signIn: text } = useLocalization();
+  const { common, errors, freshSession, signIn: text } = useLocalization();
   const paths = useAuthPaths();
   const navigate = useNavigate();
   const finishSignIn = useFinishSignIn();
@@ -65,6 +72,12 @@ export function SignIn({
   };
   // better-auth sends a failed social sign-in back here with `?error=<code>`.
   const providerError = useSearchParam("error");
+  // Sent from a settings card's "Sign in again": the signed-in user confirming it's them.
+  const reauthenticating = useSearchParam(reauthenticateParam) === "1";
+  const session = useSession();
+  const sessionEmail = reauthenticating ? session.data?.user.email : undefined;
+  // The signed-in user's email goes in the field, which then locks: confirming isn't switching.
+  const prefill = (identifier.type ?? "text") === "email" ? sessionEmail : undefined;
 
   const signIn = useAuthMutation(
     (_client, value: { identifier: string; password: string; rememberMe: boolean }) =>
@@ -78,7 +91,11 @@ export function SignIn({
   );
 
   const form = useAuthForm({
-    defaultValues: { identifier: "", password: "", rememberMe: false },
+    defaultValues: {
+      identifier: prefill ?? "",
+      password: "",
+      rememberMe: false,
+    },
     validators: {
       onSubmit: ({ value }) =>
         fieldErrors({
@@ -100,6 +117,14 @@ export function SignIn({
     },
   });
 
+  // On a full page load the session arrives after the first render. TanStack Form re-reads
+  // defaultValues only while the whole form is untouched, so typing the password first would
+  // leave the email empty. Fill it then, unless the user has typed in it.
+  React.useEffect(() => {
+    if (!prefill || form.getFieldMeta("identifier")?.isDirty) return;
+    form.setFieldValue("identifier", prefill, { dontUpdateMeta: true });
+  }, [form, prefill]);
+
   const methods = plugins.flatMap((plugin) =>
     (plugin.signInMethods ?? []).map((Method, index) => <Method key={`${plugin.id}:${index}`} />),
   );
@@ -109,7 +134,9 @@ export function SignIn({
       className={className}
       description={text.description}
       footer={
-        emailAndPassword.enabled && (
+        // Confirming the same user: making another account is beside the point.
+        emailAndPassword.enabled &&
+        !reauthenticating && (
           <AuthPrompt href={paths.link(paths.signUp)} link={text.signUp}>
             {text.noAccount}
           </AuthPrompt>
@@ -117,6 +144,21 @@ export function SignIn({
       }
       title={text.title}
     >
+      {reauthenticating && (
+        <Alert data-testid="reauthenticate-notice">
+          <ShieldCheckIcon />
+          <AlertTitle>{freshSession.reauthenticateTitle}</AlertTitle>
+          <AlertDescription>
+            <p>{freshSession.reauthenticateDescription}</p>
+            {sessionEmail && (
+              <p>
+                {format(freshSession.confirmingAs, { email: sessionEmail })} {freshSession.notYou}{" "}
+                <AuthLink href={paths.signOut}>{freshSession.signOut}</AuthLink>
+              </p>
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
       {providerError && (
         <Alert variant="destructive">
           <CircleAlertIcon />
@@ -138,6 +180,8 @@ export function SignIn({
                   autoComplete={identifier.autoComplete}
                   label={identifier.label}
                   placeholder={identifier.placeholder}
+                  // Still submitted: read-only, not disabled.
+                  readOnly={prefill !== undefined && field.state.value === prefill}
                   type={identifier.type ?? "text"}
                 />
               )}

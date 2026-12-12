@@ -30,6 +30,30 @@ export function safeRedirect(value: string | null | undefined, fallback: string)
 }
 
 /**
+ * The search param, `reauth=1`, that marks a sign in as the signed-in user confirming it's them,
+ * from a settings card's "Sign in again". Sign in then says why, and still validates `redirect`.
+ */
+export const reauthenticateParam = "reauth";
+
+const REAUTHENTICATE_KEY = "auth:reauthenticate";
+
+/**
+ * Remembers who "Sign in again" is confirming, by user id, in this tab's sessionStorage (never
+ * the URL). It survives a social sign in's round trip and the two-factor step, so the page the
+ * user comes back to can tell whether they signed in as someone else.
+ */
+export function rememberReauthenticatingUser(userId: string) {
+  sessionStorage.setItem(REAUTHENTICATE_KEY, userId);
+}
+
+/** The user id "Sign in again" was confirming, if any, and forgets it: it's checked once. */
+export function takeReauthenticatingUser() {
+  const userId = sessionStorage.getItem(REAUTHENTICATE_KEY);
+  if (userId !== null) sessionStorage.removeItem(REAUTHENTICATE_KEY);
+  return userId;
+}
+
+/**
  * One search param of the current URL. It reads the raw search string, so it works whatever
  * search params the app's routes declare.
  */

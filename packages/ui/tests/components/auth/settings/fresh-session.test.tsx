@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
-import { page } from "vite-plus/test/browser/context";
+import { page, userEvent } from "vite-plus/test/browser/context";
 
 import { passkeyPlugin } from "@/registry/ui-sdk/components/auth/passkey/passkey";
-import { createFakeAuthClient } from "@/registry/ui-sdk/testing/fake-auth-client";
+import { twoFactorPlugin } from "@/registry/ui-sdk/components/auth/two-factor/two-factor";
+import {
+  rememberReauthenticatingUser,
+  takeReauthenticatingUser,
+} from "@/registry/ui-sdk/lib/auth/paths";
+import { createFakeAuthClient, FAKE_TOTP_CODE } from "@/registry/ui-sdk/testing/fake-auth-client";
 
 import { renderWithAuth } from "../../../auth-harness";
 
@@ -76,9 +81,104 @@ describe("FreshSessionPrompt", () => {
     expect(prompt.getByLabelText("Password").query()).toBeNull();
     await expect
       .element(prompt.getByRole("link", { name: "Sign in again" }))
-      .toHaveAttribute("href", "/auth/sign-in?redirect=%2Fsettings%2Fsecurity");
+      .toHaveAttribute("href", "/auth/sign-in?redirect=%2Fsettings%2Fsecurity&reauth=1");
 
     await prompt.getByRole("button", { name: "Use a passkey" }).click();
     await expect.element(screen.getByRole("table", { name: "Sessions" })).toBeVisible();
+  });
+
+  it("signs in again from the sign in page, which says why, and comes back to retry", async () => {
+    const fake = createFakeAuthClient({
+      users: [{ name: "Ada", email: ada.email, providers: ["github"] }],
+      signedInAs: ada.email,
+      staleSession: true,
+    });
+    const { screen, pathname } = await renderWithAuth(null, {
+      path: "/settings/security",
+      fake,
+      socialProviders: ["github"],
+    });
+    const prompt = screen.getByRole("region", { name: "Confirm it's you" }).first();
+    await prompt.getByRole("link", { name: "Sign in again" }).click();
+
+    await expect.poll(pathname).toBe("/auth/sign-in");
+    await expect.element(page.getByTestId("reauthenticate-notice")).toBeVisible();
+    await screen.getByRole("button", { name: /GitHub/ }).click();
+
+    await expect.poll(pathname).toBe("/settings/security");
+    // The new session is fresh, so the card that asked now shows the devices.
+    await expect.element(screen.getByRole("table", { name: "Sessions" })).toBeVisible();
+    expect(page.getByTestId("reauthenticate-notice").query()).toBeNull();
+    // Same account: no warning, and nothing left remembered.
+    expect(otherAccount().query()).toBeNull();
+    expect(takeReauthenticatingUser()).toBeNull();
+  });
+});
+
+const otherAccount = () => page.getByTestId("reauthenticate-other-account");
+
+describe("Signing in again as someone else", () => {
+  const githubAda = { name: "Ada", email: ada.email, providers: ["github"] };
+
+  it("warns on the way back when another sign-in method signed in a different account", async () => {
+    const fake = createFakeAuthClient({
+      users: [githubAda],
+      signedInAs: ada.email,
+      staleSession: true,
+    });
+    const { screen, pathname } = await renderWithAuth(null, {
+      path: "/settings/security",
+      fake,
+      socialProviders: ["github", "google"],
+    });
+    const prompt = screen.getByRole("region", { name: "Confirm it's you" }).first();
+    await prompt.getByRole("link", { name: "Sign in again" }).click();
+    await expect.element(page.getByTestId("reauthenticate-notice")).toBeVisible();
+    // Google isn't linked to Ada: the fake signs in a new account with it.
+    await screen.getByRole("button", { name: /Google/ }).click();
+
+    await expect.poll(pathname).toBe("/settings/security");
+    await expect.element(otherAccount()).toBeVisible();
+    await expect
+      .element(otherAccount().getByText("google@example.com", { exact: false }))
+      .toBeVisible();
+    expect(takeReauthenticatingUser()).toBeNull();
+  });
+
+  it("still checks after the two-factor step", async () => {
+    rememberReauthenticatingUser("the-account-being-confirmed");
+    const fake = createFakeAuthClient({ users: [{ ...ada, twoFactor: true }] });
+    const { screen, pathname } = await renderWithAuth(null, {
+      path: "/auth/sign-in?redirect=%2Fsettings%2Fsecurity&reauth=1",
+      fake,
+      plugins: [twoFactorPlugin(fake)],
+    });
+    await screen.getByLabelText("Email").fill(ada.email);
+    await screen.getByLabelText("Password", { exact: true }).fill(ada.password);
+    await screen.getByRole("button", { name: "Sign in" }).click();
+    await expect.poll(pathname).toBe("/auth/two-factor");
+    await screen.getByLabelText("Code").click();
+    await userEvent.keyboard(FAKE_TOTP_CODE);
+
+    await expect.poll(pathname).toBe("/settings/security");
+    await expect.element(otherAccount()).toBeVisible();
+    expect(takeReauthenticatingUser()).toBeNull();
+  });
+
+  it("doesn't warn without a remembered account, like in a new tab", async () => {
+    const fake = createFakeAuthClient({
+      users: [githubAda],
+      signedInAs: ada.email,
+      staleSession: true,
+    });
+    const { screen, pathname } = await renderWithAuth(null, {
+      path: "/auth/sign-in?redirect=%2Fsettings%2Fsecurity&reauth=1",
+      fake,
+      socialProviders: ["github", "google"],
+    });
+    await screen.getByRole("button", { name: /Google/ }).click();
+    await expect.poll(pathname).toBe("/settings/security");
+    await expect.element(screen.getByRole("table", { name: "Sessions" })).toBeVisible();
+    expect(otherAccount().query()).toBeNull();
   });
 });

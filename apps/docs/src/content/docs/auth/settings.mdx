@@ -60,6 +60,10 @@ Each card is also exported on its own, like `<SessionsCard />`, to compose your 
 
 better-auth asks for a fresh session, one signed in within `session.freshAge` (a day by default), before it lists sessions, disconnects an account, or deletes an account without a password. When a call is refused for that, the card asks the user to confirm in place, then retries: with their password, a plugin's method like a [passkey](/docs/auth/passkey), or by signing in again. With [two-factor](/docs/auth/two-factor) on, the code step opens and comes back to the page.
 
+Signing in again goes to sign in with `?redirect=<this page>&reauth=1`. The `reauth` marker has sign in explain why it's asking, in `freshSession.reauthenticateTitle` and `reauthenticateDescription`. It also leaves out sign up, and fills in the signed-in user's email and locks it, with a "Not you? Sign out" link. Once signed in, the user lands back on the page with a fresh session and does the action again. `redirect` is still followed only to a path on your site.
+
+The other ways to sign in, like a social provider or a passkey, stay on that page, so the user could still sign in as someone else. "Sign in again" remembers the user's id in the tab's `sessionStorage`, never the URL. Back on settings, if a different account is signed in, a warning says so, in `freshSession.otherAccountTitle` and `otherAccountDescription`. That way an action they do next doesn't land on the wrong account by surprise. The check works after a social sign in and after the two-factor step. If you compose the cards on your own page, render `<ReauthenticationAlert user={user} />` there. With nothing remembered, like in a new tab, it shows nothing. Signing out clears it.
+
 Use the same prompt in your own cards with `useFreshSession()`:
 
 ```tsx

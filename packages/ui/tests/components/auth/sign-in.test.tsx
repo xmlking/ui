@@ -148,3 +148,82 @@ describe("SignIn", () => {
       .toBeVisible();
   });
 });
+
+describe("SignIn, signing in again", () => {
+  const notice = () => page.getByTestId("reauthenticate-notice");
+
+  it("says why only when sent to confirm it's you", async () => {
+    const { screen } = await renderWithAuth(null, {
+      path: "/auth/sign-in?redirect=/settings/security",
+      fake: { users: [ada] },
+    });
+    await expect.element(screen.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    expect(notice().query()).toBeNull();
+    await expect.element(screen.getByRole("link", { name: "Sign up" })).toBeVisible();
+  });
+
+  it("explains, fills in the signed-in email, drops sign up, and goes back", async () => {
+    const { screen, client, pathname } = await renderWithAuth(null, {
+      path: "/auth/sign-in?redirect=%2Fsettings%2Fsecurity&reauth=1",
+      fake: { users: [ada], signedInAs: ada.email, staleSession: true },
+    });
+    await expect.element(notice()).toBeVisible();
+    await expect.element(notice().getByText("Sign in again to continue")).toBeVisible();
+    await expect.element(screen.getByLabelText("Email")).toHaveValue(ada.email);
+    expect(screen.getByRole("link", { name: "Sign up" }).query()).toBeNull();
+
+    await screen.getByLabelText("Password", { exact: true }).fill(ada.password);
+    await screen.getByRole("button", { name: "Sign in" }).click();
+    await expect.poll(pathname).toBe("/settings/security");
+    expect((await client.getSession()).data?.user.email).toBe(ada.email);
+  });
+
+  it("still won't follow a redirect off the site", async () => {
+    const { screen, pathname } = await renderWithAuth(null, {
+      path: "/auth/sign-in?redirect=//evil.example/steal&reauth=1",
+      fake: { users: [ada], signedInAs: ada.email, staleSession: true },
+      redirectTo: "/home",
+    });
+    await expect.element(notice()).toBeVisible();
+    await screen.getByLabelText("Password", { exact: true }).fill(ada.password);
+    await screen.getByRole("button", { name: "Sign in" }).click();
+    await expect.poll(pathname).toBe("/home");
+  });
+
+  it("fills in and locks the email once a slow session arrives, with a way out", async () => {
+    const { screen } = await renderWithAuth(null, {
+      path: "/auth/sign-in?redirect=%2Fsettings%2Fsecurity&reauth=1",
+      fake: { users: [ada], signedInAs: ada.email, staleSession: true, latency: 400 },
+    });
+    const email = screen.getByLabelText("Email");
+    await expect.element(email).toBeVisible();
+    // The session is still loading: nothing to fill in or lock yet.
+    expect(email.element()).toHaveValue("");
+    expect(email.element()).not.toHaveAttribute("readonly");
+    // Typing the password first touches the form, which stops TanStack Form re-reading
+    // defaultValues on its own.
+    await screen.getByLabelText("Password", { exact: true }).fill(ada.password);
+
+    await expect.element(email).toHaveValue(ada.email);
+    await expect.element(email).toHaveAttribute("readonly");
+    await expect
+      .element(notice().getByText(`Signing in again as ${ada.email}.`, { exact: false }))
+      .toBeVisible();
+    await expect
+      .element(notice().getByRole("link", { name: "Sign out" }))
+      .toHaveAttribute("href", "/auth/sign-out");
+  });
+
+  it("doesn't overwrite an email the user typed before the session arrived", async () => {
+    const { screen } = await renderWithAuth(null, {
+      path: "/auth/sign-in?redirect=%2Fsettings%2Fsecurity&reauth=1",
+      fake: { users: [ada], signedInAs: ada.email, staleSession: true, latency: 400 },
+    });
+    await screen.getByLabelText("Email").fill("grace@example.com");
+    await expect
+      .element(notice().getByText(`Signing in again as ${ada.email}.`, { exact: false }))
+      .toBeVisible();
+    await expect.element(screen.getByLabelText("Email")).toHaveValue("grace@example.com");
+    expect(screen.getByLabelText("Email").element()).not.toHaveAttribute("readonly");
+  });
+});

@@ -1,7 +1,8 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { ShieldCheckIcon } from "lucide-react";
+import { ShieldAlertIcon, ShieldCheckIcon } from "lucide-react";
 import * as React from "react";
 
+import { Alert, AlertDescription, AlertTitle } from "@/registry/ui-sdk/components/ui/alert";
 import { Button, buttonVariants } from "@/registry/ui-sdk/components/ui/button";
 import { Skeleton } from "@/registry/ui-sdk/components/ui/skeleton";
 
@@ -12,9 +13,16 @@ import {
   useAuthValidators,
   useSubmitError,
 } from "@/registry/ui-sdk/components/auth/auth-form";
+import type { User } from "@/registry/ui-sdk/lib/auth/auth-client";
 import { useAuth, useLocalization } from "@/registry/ui-sdk/lib/auth/auth-provider";
 import { isAuthError } from "@/registry/ui-sdk/lib/auth/errors";
-import { useAuthPaths } from "@/registry/ui-sdk/lib/auth/paths";
+import { format } from "@/registry/ui-sdk/lib/auth/localization";
+import {
+  reauthenticateParam,
+  rememberReauthenticatingUser,
+  takeReauthenticatingUser,
+  useAuthPaths,
+} from "@/registry/ui-sdk/lib/auth/paths";
 import { useAccounts, useAuthMutation, useSession } from "@/registry/ui-sdk/lib/auth/queries";
 
 /**
@@ -25,18 +33,53 @@ export function isStaleSessionError(error: unknown) {
   return isAuthError(error, "SESSION_NOT_FRESH") || isAuthError(error, "SESSION_EXPIRED");
 }
 
-/** Signs in again, to sign-in and back to this page, when nothing else can confirm the user. */
+/**
+ * Signs in again, to sign-in and back to this page, when nothing else can confirm the user. The
+ * marker has sign in explain why it's asking; the remembered user id lets this page check, on
+ * the way back, that it's still the same account.
+ */
 function SignInAgain() {
   const { freshSession: text } = useLocalization();
   const paths = useAuthPaths();
   const here = useRouterState({ select: (state) => state.location.href });
+  const userId = useSession().data?.user.id;
   return (
     <RouterLink
       className={buttonVariants({ variant: "outline" })}
-      href={`${paths.signIn}?${new URLSearchParams({ redirect: here })}`}
+      href={`${paths.signIn}?${new URLSearchParams({ redirect: here, [reauthenticateParam]: "1" })}`}
+      onClick={() => {
+        if (userId) rememberReauthenticatingUser(userId);
+      }}
     >
       {text.signInAgain}
     </RouterLink>
+  );
+}
+
+/**
+ * Warns, on the page "Sign in again" came back to, when the user signed in as a different
+ * account than the one they were confirming: an action retried now would apply to it. Settings
+ * renders it; render it on your own page if you compose the cards yourself. Without a
+ * remembered user, like in a new tab, it shows nothing.
+ */
+export function ReauthenticationAlert({ user }: { user: User }) {
+  const { freshSession: text } = useLocalization();
+  const [otherAccount, setOtherAccount] = React.useState(false);
+
+  React.useEffect(() => {
+    const expected = takeReauthenticatingUser();
+    if (expected !== null && expected !== user.id) setOtherAccount(true);
+  }, [user.id]);
+
+  if (!otherAccount) return null;
+  return (
+    <Alert data-testid="reauthenticate-other-account" variant="destructive">
+      <ShieldAlertIcon />
+      <AlertTitle>{text.otherAccountTitle}</AlertTitle>
+      <AlertDescription>
+        {format(text.otherAccountDescription, { email: user.email })}
+      </AlertDescription>
+    </Alert>
   );
 }
 
