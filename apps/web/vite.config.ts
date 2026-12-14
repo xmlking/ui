@@ -14,5 +14,5 @@ export default defineConfig({
     },
     dedupe: ["react", "react-dom", "@tanstack/react-form", "@ui-sdk/react", "@ui-sdk/core"],
   },
-  plugins: [tailwindcss(), tanstackStart(), react()],
+  plugins: [tailwindcss(), tanstackStart(), react({ compiler: true })],
 });

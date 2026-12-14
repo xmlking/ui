@@ -1,12 +1,14 @@
 import { fileURLToPath } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 
 export default defineConfig({
-  // Specs that import the theme CSS see the real styles and animations.
-  plugins: [tailwindcss()],
+  // Specs that import the theme CSS see the real styles and animations. Components
+  // compile with React Compiler, as they will in apps that install them.
+  plugins: [tailwindcss(), react({ compiler: true })],
   resolve: {
     // The registry's import paths, which shadcn rewrites on install.
     alias: { "@/registry/ui-sdk": fileURLToPath(new URL("./src", import.meta.url)) },

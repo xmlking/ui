@@ -358,7 +358,10 @@ export function createFakeAuthClient({
 
   async function call<T>(run: () => AuthResult<T>): Promise<AuthResult<T>> {
     await wait();
-    return run();
+    // A copy, as the network would hand back: returning the store's own objects lets a
+    // later in-place update reach query data without a new reference, so compiled
+    // components that memoize on it never re-render.
+    return structuredClone(run());
   }
 
   function signedIn<T>(run: (stored: StoredUser, session: Session) => AuthResult<T>) {
