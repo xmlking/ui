@@ -76,6 +76,8 @@ function OptionItem({ option }: { option: FieldOption }) {
   );
 }
 
+const trimText = (text: string) => text.trim();
+
 /** Picks several values, shown as removable chips. */
 export function MultiSelectField({
   label,
@@ -91,7 +93,7 @@ export function MultiSelectField({
   maxSelected,
   creatable,
   minCreateLength = 1,
-  normalizeCreated = (text) => text.trim(),
+  normalizeCreated = trimText,
   maxShownItems,
 }: MultiSelectFieldProps) {
   const field = useFieldContext<string[] | undefined>();

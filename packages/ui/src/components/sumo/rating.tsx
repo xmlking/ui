@@ -3,6 +3,8 @@ import { cn } from "cn";
 import { StarIcon } from "lucide-react";
 import type * as React from "react";
 
+const starIcon = <StarIcon aria-hidden="true" />;
+
 /**
  * Star rating. Half stars with `step={0.5}`; `readOnly` to show an average.
  * The icon is painted up to `--rating-fill`, so partial stars render exactly.
@@ -13,7 +15,7 @@ import type * as React from "react";
 function Rating({
   className,
   size = "default",
-  icon = <StarIcon aria-hidden="true" />,
+  icon = starIcon,
   ...props
 }: Omit<React.ComponentProps<typeof RatingPrimitive>, "children"> & {
   size?: "sm" | "default" | "lg";

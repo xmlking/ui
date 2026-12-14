@@ -33,7 +33,7 @@ export function ForgotPassword({ className }: { className?: string }) {
   const check = useAuthValidators();
   const submitError = useSubmitError();
   const cooldown = useCooldown(RESEND_SECONDS);
-  const captcha = useCaptcha(() => form.setErrorMap({ onSubmit: undefined }));
+  const captcha = useCaptcha(clearSubmitError);
   const [sentTo, setSentTo] = React.useState<string>();
 
   const request = useAuthMutation(
@@ -70,6 +70,10 @@ export function ForgotPassword({ className }: { className?: string }) {
       },
     },
   });
+
+  function clearSubmitError() {
+    form.setErrorMap({ onSubmit: undefined });
+  }
 
   const backToSignIn = <AuthLink href={paths.link(paths.signIn)}>{text.backToSignIn}</AuthLink>;
 

@@ -78,7 +78,7 @@ export function SignUp({
       extras.flatMap((field) => (field.errorCodes ?? []).map((code) => [code, field.name])),
     ),
   );
-  const captcha = useCaptcha(() => form.setErrorMap({ onSubmit: undefined }));
+  const captcha = useCaptcha(clearSubmitError);
   const guest = isGuest(useSession().data?.user);
   const asText = (value: AuthFieldValue) => (typeof value === "string" ? value : "");
 
@@ -138,6 +138,10 @@ export function SignUp({
       },
     },
   });
+
+  function clearSubmitError() {
+    form.setErrorMap({ onSubmit: undefined });
+  }
 
   return (
     <AuthCard

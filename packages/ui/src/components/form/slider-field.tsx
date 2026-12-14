@@ -33,6 +33,9 @@ type SliderFieldProps = Omit<
     thumbLabels?: readonly string[];
   };
 
+const formatSliderValue = (value: number | number[]) =>
+  Array.isArray(value) ? value.join(" – ") : value;
+
 /**
  * A single value (`number`) or, with a `[start, end]` default, a range (`number[]`).
  *
@@ -45,7 +48,7 @@ export function SliderField({
   classNames,
   min = 0,
   max = 100,
-  formatValue = (value) => (Array.isArray(value) ? value.join(" – ") : value),
+  formatValue = formatSliderValue,
   thumbLabels = ["minimum", "maximum"],
   className,
   ...props

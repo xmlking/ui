@@ -69,11 +69,12 @@ export function DateField({
   placeholder = "Pick a date",
   disabled,
   formatDate = formatISODate,
-  closeOnSelect = mode !== "multiple",
+  closeOnSelect: closeOnSelectProp,
   ...calendarProps
 }: DateFieldProps) {
   const field = useFieldContext<DateFieldValue[Mode] | undefined>();
   const [open, setOpen] = React.useState(false);
+  const closeOnSelect = closeOnSelectProp ?? mode !== "multiple";
   const text = describe(field.state.value, mode, formatDate);
   return (
     <BaseField

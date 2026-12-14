@@ -61,7 +61,7 @@ export function SignIn({
   const finishSignIn = useFinishSignIn();
   const check = useAuthValidators();
   const submitError = useSubmitError({ INVALID_EMAIL: "identifier" });
-  const captcha = useCaptcha(() => form.setErrorMap({ onSubmit: undefined }));
+  const captcha = useCaptcha(clearSubmitError);
   const identifier: SignInIdentifier = custom ?? {
     label: common.email,
     type: "email",
@@ -116,6 +116,10 @@ export function SignIn({
       },
     },
   });
+
+  function clearSubmitError() {
+    form.setErrorMap({ onSubmit: undefined });
+  }
 
   // On a full page load the session arrives after the first render. TanStack Form re-reads
   // defaultValues only while the whole form is untouched, so typing the password first would
