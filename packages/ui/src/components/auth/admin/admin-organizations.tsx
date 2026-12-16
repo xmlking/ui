@@ -58,6 +58,8 @@ export const adminOrganizationsText = {
   created: "Created",
   actions: "Actions for {name}",
   empty: "No organizations match.",
+  loadError: "Couldn't load organizations.",
+  retry: "Retry",
   page: "Page {page} of {pages}",
   previous: "Previous page",
   next: "Next page",
@@ -76,6 +78,7 @@ export const adminOrganizationsText = {
   logo: "Logo URL",
   logoDescription: "Optional: an image link.",
   logoKeep: "Leave it empty to keep the current logo.",
+  logoInvalid: "Enter a full http:// or https:// link.",
   removeLogo: "Remove the logo",
   owner: "Owner's email",
   ownerDescription: "They must have an account already.",
@@ -122,10 +125,25 @@ function useSlugValidator() {
     !slug.trim() ? text.slugRequired : SLUG.test(slug.trim()) ? undefined : text.slugInvalid;
 }
 
+/** Empty, or a full http(s) link: the server refuses other schemes too. */
+function useLogoValidator() {
+  const text = useText();
+  return (logo: string) => {
+    const value = logo.trim();
+    if (!value) return undefined;
+    try {
+      return ["https:", "http:"].includes(new URL(value).protocol) ? undefined : text.logoInvalid;
+    } catch {
+      return text.logoInvalid;
+    }
+  };
+}
+
 function CreateDialog({ client }: { client: AdminOrganizationClient }) {
   const text = useText();
   const check = useAuthValidators();
   const checkSlug = useSlugValidator();
+  const checkLogo = useLogoValidator();
   const [open, setOpen] = React.useState(false);
   const submitError = useSubmitError({
     OWNER_NOT_FOUND: "ownerEmail",
@@ -153,6 +171,7 @@ function CreateDialog({ client }: { client: AdminOrganizationClient }) {
         fieldErrors({
           adminOrgName: value.adminOrgName.trim() ? undefined : text.nameRequired,
           adminOrgSlug: checkSlug(value.adminOrgSlug),
+          adminOrgLogo: checkLogo(value.adminOrgLogo),
           ownerEmail: check.email(value.ownerEmail),
         }),
       onSubmitAsync: async ({ value }) => {
@@ -253,6 +272,7 @@ function EditDialog({
   const text = useText();
   const { common } = useLocalization();
   const checkSlug = useSlugValidator();
+  const checkLogo = useLogoValidator();
   const submitError = useSubmitError({ ORGANIZATION_SLUG_ALREADY_TAKEN: "editOrgSlug" });
   const update = useAuthMutation(
     (_client, data: { name: string; slug: string; logo?: string | null }) =>
@@ -279,6 +299,7 @@ function EditDialog({
         fieldErrors({
           editOrgName: value.editOrgName.trim() ? undefined : text.nameRequired,
           editOrgSlug: checkSlug(value.editOrgSlug),
+          editOrgLogo: checkLogo(value.editOrgLogo),
         }),
       onSubmitAsync: async ({ value }) => {
         try {
@@ -520,6 +541,14 @@ export function AdminOrganizationsCard({
         </div>
         {organizations.isPending ? (
           <Skeleton className="h-40" />
+        ) : organizations.isError && !organizations.data ? (
+          // Not "No organizations match": a failed load isn't an empty list.
+          <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-8 text-center">
+            <p className="text-sm text-muted-foreground">{text.loadError}</p>
+            <Button onClick={() => void organizations.refetch()} size="sm" variant="outline">
+              {text.retry}
+            </Button>
+          </div>
         ) : (
           <Table aria-busy={organizations.isFetching || undefined} aria-label={text.title}>
             <TableHeader>

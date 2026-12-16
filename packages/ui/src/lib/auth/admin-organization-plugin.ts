@@ -28,6 +28,38 @@ export type AdminOrganizationOptions = {
 
 type AdminPluginOptions = { adminRoles?: string | string[]; adminUserIds?: string[] };
 
+/**
+ * Whether a user is an admin the way the admin plugin decides: one of their roles is in
+ * `adminRoles` (default `["admin"]`), or their id is in `adminUserIds`. Use it for the organization
+ * plugin's `allowUserToCreateOrganization` too, so both agree on who's an admin.
+ */
+export function isSystemAdmin(
+  user: { id: string; role?: string | null },
+  { adminRoles = ["admin"], adminUserIds }: AdminPluginOptions = {},
+) {
+  const roles = new Set(
+    (Array.isArray(adminRoles) ? adminRoles : adminRoles.split(",")).map((role) => role.trim()),
+  );
+  return (
+    Boolean(adminUserIds?.includes(user.id)) ||
+    (user.role ?? "").split(",").some((role) => roles.has(role.trim()))
+  );
+}
+
+/** A logo is an http(s) link or an uploaded image's data URL, never `javascript:` and the like. */
+function isSafeLogo(logo: string) {
+  if (logo.startsWith("data:image/")) return true;
+  try {
+    return ["https:", "http:"].includes(new URL(logo).protocol);
+  } catch {
+    return false;
+  }
+}
+
+const logoSchema = z
+  .string()
+  .refine((logo) => logo === "" || isSafeLogo(logo), "Use an http(s) link or an image");
+
 type Context = AuthContext;
 
 function organizationPlugin(context: Context) {
@@ -55,11 +87,7 @@ export function adminOrganization(options: AdminOrganizationOptions = {}) {
     } else {
       const admin = (context.getPlugin?.("admin") as { options?: AdminPluginOptions } | null)
         ?.options;
-      const roles = admin?.adminRoles ?? ["admin"];
-      const adminRoles = (Array.isArray(roles) ? roles : roles.split(",")).map((r) => r.trim());
-      allowed =
-        Boolean(admin?.adminUserIds?.includes(user.id)) ||
-        (user.role ?? "").split(",").some((role) => adminRoles.includes(role.trim()));
+      allowed = isSystemAdmin(user, admin);
     }
     if (!allowed) throw error("FORBIDDEN", "YOU_ARE_NOT_AN_ADMIN");
   }
@@ -128,7 +156,7 @@ export function adminOrganization(options: AdminOrganizationOptions = {}) {
           body: z.object({
             name: z.string().trim().min(1),
             slug: slugSchema,
-            logo: z.string().optional(),
+            logo: logoSchema.optional(),
             ownerEmail: z.string().email(),
           }),
         },
@@ -176,7 +204,7 @@ export function adminOrganization(options: AdminOrganizationOptions = {}) {
             data: z.object({
               name: z.string().trim().min(1).optional(),
               slug: slugSchema.optional(),
-              logo: z.string().nullable().optional(),
+              logo: logoSchema.nullable().optional(),
             }),
           }),
         },

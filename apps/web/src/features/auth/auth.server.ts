@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 
 import { agentAuth } from "@better-auth/agent-auth";
 import { apiKey } from "@better-auth/api-key";
-import { adminOrganization } from "@xmlking/ui/lib/auth/admin-organization-plugin";
+import { adminOrganization, isSystemAdmin } from "@xmlking/ui/lib/auth/admin-organization-plugin";
 import { passkey } from "@better-auth/passkey";
 import { stripe } from "@better-auth/stripe";
 import { betterAuth } from "better-auth";
@@ -61,10 +61,6 @@ const adminEmails = new Set(
     .filter(Boolean),
 );
 const isAdminEmail = (email: string) => adminEmails.has(email.toLowerCase());
-const isAdmin = (user: Record<string, unknown>) =>
-  (typeof user.role === "string" ? user.role : "")
-    .split(",")
-    .some((role) => role.trim() === "admin");
 
 // Cloudflare's testing secret: every token passes. Set TURNSTILE_SECRET_KEY (and
 // VITE_TURNSTILE_SITE_KEY for the widget) in .env for real checks.
@@ -227,7 +223,7 @@ export const auth = betterAuth({
       roles,
       teams: { enabled: true },
       // Admins create organizations, for an owner, from Settings > Admin > Organizations.
-      allowUserToCreateOrganization: (user) => isAdmin(user),
+      allowUserToCreateOrganization: (user) => isSystemAdmin(user),
       // Custom roles per organization, made in its settings.
       dynamicAccessControl: { enabled: true },
       sendInvitationEmail: ({ id, email, role, organization, inviter }, request) =>

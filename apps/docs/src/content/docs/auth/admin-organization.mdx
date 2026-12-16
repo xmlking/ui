@@ -17,15 +17,15 @@ On the server, add `adminOrganization()` after `admin()` and `organization()`. T
 
 ```ts title="src/lib/auth.ts"
 import { admin, organization } from "better-auth/plugins";
-import { adminOrganization } from "@/lib/auth/admin-organization-plugin";
-
-const isAdmin = (user: Record<string, unknown>) =>
-  String(user.role ?? "")
-    .split(",")
-    .includes("admin");
+import { adminOrganization, isSystemAdmin } from "@/lib/auth/admin-organization-plugin";
 
 betterAuth({
-  plugins: [admin(), organization({ allowUserToCreateOrganization: isAdmin }), adminOrganization()],
+  plugins: [
+    admin(),
+    // Pass the admin plugin's options if you set adminRoles or adminUserIds there.
+    organization({ allowUserToCreateOrganization: (user) => isSystemAdmin(user) }),
+    adminOrganization(),
+  ],
 });
 ```
 
@@ -51,10 +51,11 @@ export const authPlugins = [
 
 - **Settings, Admin** gets sub-tabs, **Users** and **Organizations**, at `?section=organizations`. Other plugins can add pages there too, with `adminSections`.
 - **Organizations** lists every organization, members or not, a page at a time, newest first, searched by name, with how many members each has.
-- **Create organization** takes a name, a slug that follows it, an optional logo URL and the owner's email. That account becomes the owner; the admin isn't added. It runs the organization plugin's own create, as a server action, so its hooks, limits and default team apply. The owner must have an account already.
+- **Create organization** takes a name, a slug that follows it, an optional logo URL (http or https) and the owner's email. That account becomes the owner; the admin isn't added. It runs the organization plugin's own create, as a server action, so its hooks, limits and default team apply. The owner must have an account already.
 - **Edit** changes the name, slug and logo. An empty logo field keeps the current logo, often an uploaded image; **Remove the logo** clears it.
 - **Delete** asks you to type the organization's name. It deletes the organization, its members and invitations, and teams and roles with them, runs `beforeDeleteOrganization` and `afterDeleteOrganization` with the admin as the user, and leaves no session with it active.
-- Who's an admin follows the admin plugin: a role in `adminRoles` (`["admin"]`), or an id in `adminUserIds`. Pass `adminOrganization({ isAdmin })` to decide yourself. Everyone else gets `YOU_ARE_NOT_AN_ADMIN`.
+- Who's an admin follows the admin plugin: a role in `adminRoles` (`["admin"]`), or an id in `adminUserIds`. Pass `adminOrganization({ isAdmin })` to decide yourself. Everyone else gets `YOU_ARE_NOT_AN_ADMIN`. `isSystemAdmin(user, adminOptions)` makes the same check, for `allowUserToCreateOrganization`.
+- The server takes a logo that's an http(s) link or an uploaded image's `data:image/` URL, and refuses any other scheme, such as `javascript:`.
 
 ## Server endpoints
 

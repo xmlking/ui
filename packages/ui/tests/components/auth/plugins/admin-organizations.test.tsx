@@ -94,6 +94,48 @@ describe("adminOrganizationPlugin", () => {
     expect(fake.membersOf("difference-engines")).toEqual([{ email: grace.email, role: "owner" }]);
   });
 
+  it("refuses a logo that isn't an http(s) link, before asking the server", async () => {
+    const fake = fakeWith();
+    const { screen } = await renderWithAuth(null, {
+      path: "/settings/admin?section=organizations",
+      fake,
+      plugins: plugins(fake),
+    });
+    await screen.getByRole("button", { name: "Create organization" }).click();
+    await dialog().getByLabelText("Name").fill("Difference Engines");
+    await dialog().getByLabelText("Logo URL").fill("javascript:alert(1)");
+    await dialog().getByLabelText("Owner's email").fill(grace.email);
+    await dialog().getByRole("button", { name: "Create organization" }).click();
+    await expect
+      .element(dialog().getByText("Enter a full http:// or https:// link."))
+      .toBeVisible();
+    expect(fake.hasOrganization("difference-engines")).toBe(false);
+  });
+
+  it("says when organizations can't load, and retries", async () => {
+    const fake = fakeWith();
+    const list = fake.adminOrganization.list;
+    let down = true;
+    fake.adminOrganization.list = (input) =>
+      down
+        ? Promise.resolve({
+            data: null,
+            error: { status: 500, statusText: "500", code: "INTERNAL", message: "Down" },
+          })
+        : list(input);
+    const { screen } = await renderWithAuth(null, {
+      path: "/settings/admin?section=organizations",
+      fake,
+      plugins: plugins(fake),
+    });
+    await expect.element(screen.getByText("Couldn't load organizations.")).toBeVisible();
+    expect(screen.getByText("No organizations match.").query()).toBeNull();
+
+    down = false;
+    await screen.getByRole("button", { name: "Retry" }).click();
+    await expect.element(row("Compilers")).toBeVisible();
+  });
+
   it("renames an organization and changes its slug", async () => {
     const fake = fakeWith();
     const { screen } = await renderWithAuth(null, {
