@@ -1,3 +1,4 @@
+import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser/context";
 
@@ -134,6 +135,63 @@ describe("adminOrganizationPlugin", () => {
     down = false;
     await screen.getByRole("button", { name: "Retry" }).click();
     await expect.element(row("Compilers")).toBeVisible();
+  });
+
+  it("tells someone the server refuses that they can't manage organizations, with no retry", async () => {
+    const fake = fakeWith();
+    // The client thinks Ada is an admin, but the server's admin check says no.
+    fake.adminOrganization.list = () =>
+      Promise.resolve({
+        data: null,
+        error: {
+          status: 403,
+          statusText: "403",
+          code: "YOU_ARE_NOT_AN_ADMIN",
+          message: "Only admins can manage every organization",
+        },
+      });
+    const { screen } = await renderWithAuth(null, {
+      path: "/settings/admin?section=organizations",
+      fake,
+      plugins: plugins(fake),
+    });
+    await expect.element(screen.getByRole("heading", { name: "Access denied" })).toBeVisible();
+    await expect
+      .element(screen.getByText("You do not have permission to manage organizations."))
+      .toBeVisible();
+    expect(screen.getByRole("button", { name: "Retry" }).query()).toBeNull();
+  });
+
+  // Lists that fail with `status`, counting the calls, under an app that retries twice.
+  const renderFailing = async (status: number) => {
+    const fake = fakeWith();
+    const calls = { count: 0 };
+    fake.adminOrganization.list = () => {
+      calls.count += 1;
+      return Promise.resolve({
+        data: null,
+        error: { status, statusText: String(status), code: "FAILED", message: "Failed" },
+      });
+    };
+    const { screen } = await renderWithAuth(null, {
+      path: "/settings/admin?section=organizations",
+      fake,
+      plugins: plugins(fake),
+      queryClient: new QueryClient({ defaultOptions: { queries: { retry: 2, retryDelay: 0 } } }),
+    });
+    return { screen, calls };
+  };
+
+  it("keeps the app's retry setting for a failed load", async () => {
+    const { screen, calls } = await renderFailing(500);
+    await expect.element(screen.getByText("Couldn't load organizations.")).toBeVisible();
+    expect(calls.count).toBe(3);
+  });
+
+  it("doesn't retry a refusal, whatever the app's retry setting", async () => {
+    const { screen, calls } = await renderFailing(403);
+    await expect.element(screen.getByRole("heading", { name: "Access denied" })).toBeVisible();
+    expect(calls.count).toBe(1);
   });
 
   it("renames an organization and changes its slug", async () => {

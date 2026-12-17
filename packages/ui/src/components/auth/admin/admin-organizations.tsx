@@ -1,4 +1,10 @@
-import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  type QueryClient,
+  queryOptions,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { toast } from "@ui-sdk/react/toast";
 import {
   ChevronLeftIcon,
@@ -6,6 +12,7 @@ import {
   EllipsisIcon,
   PencilIcon,
   SearchIcon,
+  ShieldAlertIcon,
   Trash2Icon,
 } from "lucide-react";
 import * as React from "react";
@@ -43,7 +50,7 @@ import { OrganizationLogo } from "@/registry/ui-sdk/components/auth/organization
 import { sanitizeSlug, SLUG } from "@/registry/ui-sdk/components/auth/organization/slug";
 import { SettingsCard } from "@/registry/ui-sdk/components/auth/settings/settings-card";
 import { useLocalization } from "@/registry/ui-sdk/lib/auth/auth-provider";
-import { unwrap } from "@/registry/ui-sdk/lib/auth/errors";
+import { isAuthError, unwrap } from "@/registry/ui-sdk/lib/auth/errors";
 import { format } from "@/registry/ui-sdk/lib/auth/localization";
 import { defineAuthPlugin } from "@/registry/ui-sdk/lib/auth/plugin";
 import { authKeys, useAuthMutation } from "@/registry/ui-sdk/lib/auth/queries";
@@ -58,6 +65,8 @@ export const adminOrganizationsText = {
   created: "Created",
   actions: "Actions for {name}",
   empty: "No organizations match.",
+  accessDenied: "Access denied",
+  accessDeniedDescription: "You do not have permission to manage organizations.",
   loadError: "Couldn't load organizations.",
   retry: "Retry",
   page: "Page {page} of {pages}",
@@ -116,6 +125,18 @@ export const adminOrganizationsQueryOptions = (client: AdminOrganizationClient, 
       ),
     placeholderData: keepPreviousData,
   });
+
+const isRefusal = (error: unknown) => isAuthError(error) && error.status === 403;
+
+/** The app's retry setting (TanStack Query's default: 3), but never retrying a 403. */
+function retryUnlessRefused(queryClient: QueryClient) {
+  const retry = queryClient.getDefaultOptions().queries?.retry ?? 3;
+  return (failures: number, error: Error) => {
+    if (isRefusal(error)) return false;
+    if (typeof retry === "function") return retry(failures, error);
+    return typeof retry === "number" ? failures < retry : retry;
+  };
+}
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
@@ -510,9 +531,11 @@ export function AdminOrganizationsCard({
   const [target, setTarget] = React.useState<AdminOrganization | null>(null);
   const [dialog, setDialog] = React.useState<RowDialog | null>(null);
   const search = useDebounced(typed.trim(), 300);
-  const organizations = useQuery(
-    adminOrganizationsQueryOptions(client, { search, page: wanted, pageSize }),
-  );
+  const queryClient = useQueryClient();
+  const organizations = useQuery({
+    ...adminOrganizationsQueryOptions(client, { search, page: wanted, pageSize }),
+    retry: retryUnlessRefused(queryClient),
+  });
   const pages = Math.max(1, Math.ceil((organizations.data?.total ?? 0) / pageSize));
   const page = Math.min(wanted, pages - 1);
   return (
@@ -541,6 +564,15 @@ export function AdminOrganizationsCard({
         </div>
         {organizations.isPending ? (
           <Skeleton className="h-40" />
+        ) : isRefusal(organizations.error) ? (
+          // The server's admin check refused: retrying won't help.
+          <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-8 text-center">
+            <ShieldAlertIcon aria-hidden="true" className="size-8 text-muted-foreground" />
+            <div className="flex flex-col gap-1">
+              <h2 className="font-medium">{text.accessDenied}</h2>
+              <p className="text-sm text-muted-foreground">{text.accessDeniedDescription}</p>
+            </div>
+          </div>
         ) : organizations.isError && !organizations.data ? (
           // Not "No organizations match": a failed load isn't an empty list.
           <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-8 text-center">

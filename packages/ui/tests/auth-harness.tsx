@@ -33,15 +33,17 @@ export async function renderWithAuth(
   {
     path = "/",
     fake,
+    queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
     ...config
   }: Partial<Omit<AuthConfig, "client">> & {
     path?: string;
     fake?: FakeAuthOptions | FakeAuthClient;
+    /** Defaults to one that doesn't retry; pass your own to test retry behavior. */
+    queryClient?: QueryClient;
     toaster?: boolean;
   } = {},
 ) {
   const client = fake && "outbox" in fake ? fake : createFakeAuthClient(fake);
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
   const rootRoute = createRootRoute({
     component: () => (
