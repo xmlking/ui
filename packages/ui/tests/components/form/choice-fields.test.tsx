@@ -218,6 +218,168 @@ describe("MultiSelectField", () => {
     await expect.element(starter).toHaveAccessibleDescription("For side projects");
     expect(starter.element().textContent).toContain("For side projects");
   });
+
+  describe("creatable", () => {
+    const paste = (input: Element, text: string) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text/plain", text);
+      const event = new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true });
+      input.dispatchEvent(event);
+      return event;
+    };
+
+    it("splits pasted text into values, matching options and skipping duplicates", async () => {
+      const { screen, submit, submitted } = await renderForm({ tags: ["react"] }, (form) => (
+        <form.AppField name="tags">
+          {(field) => <field.MultiSelectField creatable label="Tags" options={plans} />}
+        </form.AppField>
+      ));
+
+      const event = paste(
+        screen.getByLabelText("Tags").element(),
+        " PRO, vue;\nReact\tsvelte,, VUE ",
+      );
+      await submit();
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(submitted()).toEqual({ tags: ["react", "pro", "vue", "svelte"] });
+    });
+
+    it("stops adding pasted values at maxSelected", async () => {
+      const { screen, submit, submitted } = await renderForm({ tags: ["a"] }, (form) => (
+        <form.AppField name="tags">
+          {(field) => (
+            <field.MultiSelectField creatable label="Tags" maxSelected={3} options={[]} />
+          )}
+        </form.AppField>
+      ));
+
+      paste(screen.getByLabelText("Tags").element(), "b, c, d");
+      await submit();
+
+      expect(submitted()).toEqual({ tags: ["a", "b", "c"] });
+    });
+
+    it("leaves a paste without separators to the input", async () => {
+      const { screen, submit, submitted } = await renderForm({ tags: [] as string[] }, (form) => (
+        <form.AppField name="tags">
+          {(field) => <field.MultiSelectField creatable label="Tags" options={[]} />}
+        </form.AppField>
+      ));
+
+      const event = paste(screen.getByLabelText("Tags").element(), "svelte");
+      await submit();
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(submitted()).toEqual({ tags: [] });
+    });
+
+    it("rejects created text that normalizes to a chosen value in another case, and shakes its chip", async () => {
+      const { screen, submit, submitted } = await renderForm({ tags: ["react"] }, (form) => (
+        <form.AppField name="tags">
+          {(field) => (
+            <field.MultiSelectField
+              creatable
+              label="Tags"
+              normalizeCreated={(text) => text.trim().replace(/^#/, "")}
+              options={[]}
+            />
+          )}
+        </form.AppField>
+      ));
+
+      await screen.getByLabelText("Tags").fill("#React");
+      await screen.getByRole("option", { name: "“React” is already added" }).click();
+      const chip = screen.container.querySelector('[data-slot="combobox-chip"]');
+      expect(chip?.getAnimations()).toHaveLength(1);
+      await userEvent.keyboard("{Escape}");
+      await submit();
+
+      expect(submitted()).toEqual({ tags: ["react"] });
+    });
+
+    it("adds typed text on a comma or semicolon and empties the input", async () => {
+      const { screen, submit, submitted } = await renderForm({ tags: [] as string[] }, (form) => (
+        <form.AppField name="tags">
+          {(field) => <field.MultiSelectField creatable label="Tags" options={plans} />}
+        </form.AppField>
+      ));
+      const input = screen.getByLabelText("Tags");
+
+      await input.fill("vue");
+      await userEvent.keyboard(",");
+      await expect.element(input).toHaveValue("");
+      await input.fill("PRO");
+      await userEvent.keyboard(";");
+      await expect.element(input).toHaveValue("");
+      await userEvent.keyboard("{Escape}");
+      await submit();
+
+      expect(submitted()).toEqual({ tags: ["vue", "pro"] });
+    });
+
+    it("shakes the chip of a duplicate typed before a comma instead of adding it", async () => {
+      const { screen, submit, submitted } = await renderForm({ tags: ["react"] }, (form) => (
+        <form.AppField name="tags">
+          {(field) => <field.MultiSelectField creatable label="Tags" options={[]} />}
+        </form.AppField>
+      ));
+
+      await screen.getByLabelText("Tags").fill("REACT");
+      await userEvent.keyboard(",");
+      const chip = screen.container.querySelector('[data-slot="combobox-chip"]');
+      expect(chip?.getAnimations()).toHaveLength(1);
+      await userEvent.keyboard("{Escape}");
+      await submit();
+
+      expect(submitted()).toEqual({ tags: ["react"] });
+    });
+
+    it("doesn't add typed text on a comma once maxSelected is reached", async () => {
+      const { screen, submit, submitted } = await renderForm({ tags: ["a", "b"] }, (form) => (
+        <form.AppField name="tags">
+          {(field) => (
+            <field.MultiSelectField creatable label="Tags" maxSelected={2} options={[]} />
+          )}
+        </form.AppField>
+      ));
+
+      await screen.getByLabelText("Tags").fill("c");
+      await userEvent.keyboard(",");
+      await userEvent.keyboard("{Escape}");
+      await submit();
+
+      expect(submitted()).toEqual({ tags: ["a", "b"] });
+    });
+  });
+
+  it("counts chosen values against maxSelected and says when the limit is reached", async () => {
+    const { screen } = await renderForm({ plans: ["starter"] }, (form) => (
+      <form.AppField name="plans">
+        {(field) => <field.MultiSelectField label="Plans" maxSelected={2} options={plans} />}
+      </form.AppField>
+    ));
+    const input = screen.getByLabelText("Plans");
+
+    await expect.element(screen.getByText("1/2")).toBeVisible();
+    await expect.element(input).not.toHaveAttribute("placeholder", "Limit reached");
+
+    await input.click();
+    await screen.getByRole("option", { name: "Pro" }).click();
+
+    await expect.element(screen.getByText("2/2")).toBeVisible();
+    await expect.element(input).toHaveAttribute("placeholder", "Limit reached");
+  });
+
+  it("shows no counter without maxSelected", async () => {
+    const { screen } = await renderForm({ plans: ["starter"] }, (form) => (
+      <form.AppField name="plans">
+        {(field) => <field.MultiSelectField label="Plans" options={plans} />}
+      </form.AppField>
+    ));
+
+    expect(screen.container.querySelector('[data-slot="multi-select-counter"]')).toBeNull();
+  });
 });
 
 describe("TagField", () => {

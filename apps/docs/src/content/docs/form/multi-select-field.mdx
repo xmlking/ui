@@ -31,15 +31,15 @@ fieldComponents: { MultiSelectField },
 
 The [field props](/docs/form#field-props) and:
 
-| Prop               | Type                       | Notes                                                    |
-| ------------------ | -------------------------- | -------------------------------------------------------- |
-| `options`          | `FieldOption[]`            |                                                          |
-| `maxSelected`      | `number`                   | Other options disable once it's reached.                 |
-| `creatable`        | `boolean`                  | Offers typed text that matches no option as a new value. |
-| `normalizeCreated` | `(text: string) => string` | Defaults to trimming.                                    |
-| `minCreateLength`  | `number`                   | Defaults to `1`.                                         |
-| `placeholder`      | `string`                   | Defaults to `"Add…"`.                                    |
-| `maxShownItems`    | `number`                   | Collapses extra chips behind a "+N more" toggle.         |
+| Prop               | Type                       | Notes                                                              |
+| ------------------ | -------------------------- | ------------------------------------------------------------------ |
+| `options`          | `FieldOption[]`            |                                                                    |
+| `maxSelected`      | `number`                   | Shows an `n/max` counter; other options disable once it's reached. |
+| `creatable`        | `boolean`                  | Offers typed text that matches no option as a new value.           |
+| `normalizeCreated` | `(text: string) => string` | Defaults to trimming.                                              |
+| `minCreateLength`  | `number`                   | Defaults to `1`.                                                   |
+| `placeholder`      | `string`                   | Defaults to `"Add…"`.                                              |
+| `maxShownItems`    | `number`                   | Collapses extra chips behind a "+N more" toggle.                   |
 
 ## Options
 
@@ -75,6 +75,19 @@ With `maxShownItems`, the field shows that many chips, then a "+N more" button. 
 ```
 
 Values that aren't in `options`, created or from your data, show as chips with the value as their label.
+
+## Creating values
+
+With `creatable`, text that matches no option is offered as a new value. Enter on that row, a comma or a semicolon adds it. Created text is compared without case:
+
+- Text that matches an option's label or value adds that option's value, so `PRO` adds `pro`.
+- Text that matches a chosen value isn't added again. The list says it's already added, and choosing it shakes the existing chip (unless the user prefers reduced motion).
+
+Pasting text with commas, semicolons, tabs or line breaks adds each piece as a value, by the same rules, up to `maxSelected`. A paste without them goes into the input as usual.
+
+## Limit
+
+With `maxSelected`, the field shows an `n/max` counter beside the input. Once it's full, other options disable, the counter is emphasized and the input's placeholder reads "Limit reached".
 
 ## Value
 
